@@ -5,9 +5,11 @@ interface MatchStatisticsProps {
   gameId: string;
   leagueCode: string;
   matchName: string;
+  homeScore?: string;
+  awayScore?: string;
 }
 
-export default function MatchStatistics({ gameId, leagueCode, matchName }: MatchStatisticsProps) {
+export default function MatchStatistics({ gameId, leagueCode, matchName, homeScore: propHomeScore, awayScore: propAwayScore }: MatchStatisticsProps) {
   const { statsData, statsLoading, statsRevalidate } = getMatchStats(gameId, leagueCode);
 
   if (statsLoading) {
@@ -46,8 +48,74 @@ export default function MatchStatistics({ gameId, leagueCode, matchName }: Match
   const homeStats = homeTeam.statistics || [];
   const awayStats = awayTeam.statistics || [];
 
-  // Create statistics table
+  // Get score from props (passed from parent) or from competitions/boxscore as fallback
+  const competition = statsData.competitions?.[0];
+  const homeScore = propHomeScore || competition?.competitors?.[1]?.score || homeTeam.score || "0";
+  const awayScore = propAwayScore || competition?.competitors?.[0]?.score || awayTeam.score || "0";
+
+  // Get scoring plays
+  const scoringPlays = statsData.plays?.scoring || [];
+
+  // Create markdown content
   let statsMarkdown = `# ${matchName}\n\n`;
+
+  // Display Score
+  statsMarkdown += `## Score\n\n`;
+  statsMarkdown += `### ${awayTeam.team.displayName} ${awayScore} - ${homeScore} ${homeTeam.team.displayName}\n\n`;
+
+  // Display Goal Scorers
+  if (scoringPlays.length > 0) {
+    // Group goals by team
+    const awayGoals: Array<{ scorer: string; minute: string }> = [];
+    const homeGoals: Array<{ scorer: string; minute: string }> = [];
+
+    scoringPlays.forEach((play) => {
+      if (play.scoringPlay && play.athletesInvolved && play.athletesInvolved.length > 0) {
+        const scorer = play.athletesInvolved[0]?.athlete?.shortName || play.athletesInvolved[0]?.athlete?.displayName || "Unknown";
+        const minute = play.clock?.displayValue || `${play.period?.number || ""}'`;
+        const goalInfo = { scorer, minute };
+
+        // Match by team ID, abbreviation, or name
+        const playTeamId = play.team?.id;
+        const playTeamAbbr = play.team?.abbreviation;
+        
+        if (
+          playTeamId === awayTeam.team.id ||
+          playTeamAbbr === awayTeam.team.abbreviation
+        ) {
+          awayGoals.push(goalInfo);
+        } else if (
+          playTeamId === homeTeam.team.id ||
+          playTeamAbbr === homeTeam.team.abbreviation
+        ) {
+          homeGoals.push(goalInfo);
+        }
+      }
+    });
+
+    // Display goal scorers
+    if (awayGoals.length > 0 || homeGoals.length > 0) {
+      statsMarkdown += `### Goal Scorers\n\n`;
+      
+      // Display away team scorers
+      if (awayGoals.length > 0) {
+        const awayScorers = awayGoals.map((goal) => `${goal.scorer} (${goal.minute})`).join(", ");
+        statsMarkdown += `**${awayTeam.team.displayName}:** ${awayScorers}\n\n`;
+      } else {
+        statsMarkdown += `**${awayTeam.team.displayName}:** No goals\n\n`;
+      }
+
+      // Display home team scorers
+      if (homeGoals.length > 0) {
+        const homeScorers = homeGoals.map((goal) => `${goal.scorer} (${goal.minute})`).join(", ");
+        statsMarkdown += `**${homeTeam.team.displayName}:** ${homeScorers}\n\n`;
+      } else {
+        statsMarkdown += `**${homeTeam.team.displayName}:** No goals\n\n`;
+      }
+    }
+  }
+
+  statsMarkdown += `---\n\n`;
   statsMarkdown += `## Match Statistics\n\n`;
   statsMarkdown += `| Statistic | ${awayTeam.team.abbreviation} | ${homeTeam.team.abbreviation} |\n`;
   statsMarkdown += `|-----------|${"---".repeat(awayTeam.team.abbreviation.length + 2)}|${"---".repeat(homeTeam.team.abbreviation.length + 2)}|\n`;

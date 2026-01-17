@@ -97,6 +97,8 @@ export default function SoccerLive() {
                       gameId={selectedMatch.id}
                       leagueCode={selectedMatch.leagueCode}
                       matchName={selectedMatch.name}
+                      homeScore={selectedMatch.competitions[0]?.competitors[1]?.score || "0"}
+                      awayScore={selectedMatch.competitions[0]?.competitors[0]?.score || "0"}
                     />
                   }
                 />

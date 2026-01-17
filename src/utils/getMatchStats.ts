@@ -16,6 +16,7 @@ interface Team {
 interface BoxscoreTeam {
   team: Team;
   statistics: Statistic[];
+  score?: string;
 }
 
 interface Boxscore {
@@ -36,9 +37,56 @@ interface Leader {
   }>;
 }
 
+interface ScoringPlay {
+  id: string;
+  type: {
+    id: string;
+    text: string;
+  };
+  text: string;
+  shortText: string;
+  period: {
+    number: number;
+  };
+  clock: {
+    displayValue: string;
+  };
+  scoringPlay: boolean;
+  team: {
+    id: string;
+    abbreviation: string;
+  };
+  athletesInvolved: Array<{
+    athlete: {
+      id: string;
+      shortName: string;
+      displayName: string;
+    };
+    type: {
+      id: string;
+      text: string;
+    };
+  }>;
+}
+
+interface Plays {
+  scoring: ScoringPlay[];
+}
+
+interface Competitor {
+  team: Team;
+  score: string;
+}
+
+interface Competition {
+  competitors: Competitor[];
+}
+
 interface MatchSummary {
   boxscore: Boxscore;
   leaders: Leader[];
+  plays?: Plays;
+  competitions?: Competition[];
 }
 
 export default function getMatchStats(gameId: string, leagueCode: string) {
