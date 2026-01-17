@@ -8,34 +8,97 @@
 
 <br>
 
-Soccer Live is a Raycast extension to track live soccer matches across all major European leagues. View real-time scores, match statistics, and detailed game information directly in Raycast.
+Soccer Live is a comprehensive Raycast extension to track live soccer matches, standings, news, and schedules across all major European leagues. View real-time scores, match statistics, detailed game information, league standings, news articles, and manage your favorite teams directly in Raycast.
 
 ## Features
 
+### Core Features
+
 - **Live Match Tracking**: Automatically fetches all currently running matches across multiple leagues
+- **Scores and Schedule**: View all games (scheduled, live, and completed) grouped by date with league filtering
+- **League Standings**: View current league tables with team positions, points, goals, and records
+- **News Articles**: Browse latest news articles from each league
+- **Favorite Teams Dashboard**: Track multiple favorite teams with:
+  - Upcoming games schedule
+  - Recent completed games
+  - Current standings position
+  - Latest news articles
 - **Multi-League Support**: 
   - English Premier League (EPL)
   - La Liga (Spain)
   - German Bundesliga
   - Italian Serie A
   - UEFA Champions League
-- **League Dropdown**: Select a league from the dropdown menu to filter and view all live matches from that league
-- **Search Functionality**: Search for matches by team name, abbreviation, match name, or league name
-- **Organized Display**: View all matches grouped by league, or filter by a specific league
+
+### User Experience Features
+
+- **League Dropdown**: Select a league from dropdown menus to filter content by league
+- **Search Functionality**: Search for matches, teams, or articles by name, abbreviation, or league
+- **Organized Display**: View content grouped by league or date for easy navigation
+- **Multiple Favorite Teams**: Add and manage multiple favorite teams across different leagues
 - **Detailed Statistics**: Click on any match to view comprehensive match statistics including:
   - Team statistics (possession, shots, passes, etc.)
   - Player leaders
   - Real-time match data
-- **Persistent Selection**: Your selected league is saved and persists across sessions
+- **Persistent Selection**: Your selected leagues and favorite teams are saved and persist across sessions
 - **Real-time Updates**: Scores and statistics update automatically
+- **Menu Bar Integration**: View live scores directly from your menu bar
+
+## Commands
+
+The extension provides 6 main commands:
+
+1. **Soccer Live Matches**: View live matches with league filtering and search
+2. **Soccer Scores and Schedule**: View all games (scheduled, live, completed) grouped by date
+3. **Soccer Standings**: View league tables and add teams to favorites
+4. **Soccer News**: Browse latest news articles from each league
+5. **Favorite Teams Dashboard**: Centralized view for all your favorite teams
+6. **Soccer Live Menubar**: View live scores directly from your menu bar
 
 ## How It Works
 
-1. **Open the Command**: Launch "Soccer Live Matches" from Raycast
+### Viewing Live Matches
+
+1. **Open "Soccer Live Matches"**: Launch the command from Raycast
 2. **Select a League** (Optional): Use the dropdown menu to filter matches by league, or leave it unselected to view all live matches
 3. **Search for Matches**: Use the search bar to find specific matches or teams by name, abbreviation, or league
 4. **View Results**: All live matches are displayed with current scores, grouped by league
 5. **View Statistics**: Press Enter or click on any match to see detailed statistics
+
+### Viewing Scores and Schedule
+
+1. **Open "Soccer Scores and Schedule"**: Launch the command from Raycast
+2. **Select a League**: Choose a league from the dropdown to view all games
+3. **Browse Games**: Games are grouped by date - see scheduled, live, and completed games
+4. **Add Teams to Favorites**: Click on any game and use "Add to Favorites" to track teams
+5. **View Statistics**: Click on live or completed games to view detailed match statistics
+
+### Managing Favorite Teams
+
+1. **Add Teams**: 
+   - From "Soccer Standings": Click on any team and select "Add to Favorites"
+   - From "Soccer Scores and Schedule": Click on any game and add either team
+2. **View Favorite Teams**: Open "Favorite Teams Dashboard" to see:
+   - **Upcoming Games**: All scheduled games for your favorite teams
+   - **Recent Games**: Completed games with final scores
+   - **Standings**: Current league position and statistics for each team
+   - **News**: Latest articles from each team's league
+3. **Remove Teams**: Use "Remove from Favorites" action from the dashboard or standings view
+
+### Viewing Standings
+
+1. **Open "Soccer Standings"**: Launch the command from Raycast
+2. **Select a League**: Choose a league from the dropdown
+3. **Browse Teams**: See current positions, points, goals for/against, and records
+4. **Add to Favorites**: Click on any team to add it to your favorites
+5. **Search**: Use the search bar to quickly find specific teams
+
+### Reading News
+
+1. **Open "Soccer News"**: Launch the command from Raycast
+2. **Select a League**: Choose a league to filter articles
+3. **Browse Articles**: View headlines with publication dates
+4. **Read Articles**: Click to open articles on ESPN or copy article links
 
 ## Supported Leagues
 
@@ -57,7 +120,13 @@ Soccer Live is a Raycast extension to track live soccer matches across all major
 2. Open Raycast
 3. Go to Extensions → Import Extension
 4. Select this directory
-5. The "Soccer Live Matches" command will be available
+5. All 6 commands will be available:
+   - Soccer Live Matches
+   - Soccer Scores and Schedule
+   - Soccer Standings
+   - Soccer News
+   - Favorite Teams Dashboard
+   - Soccer Live Menubar
 
 ## Development
 
