@@ -19,20 +19,23 @@ Soccer Live is a Raycast extension to track live soccer matches across all major
   - German Bundesliga
   - Italian Serie A
   - UEFA Champions League
-- **Match Dropdown**: Select any live match from a dropdown menu to view its current score
+- **League Dropdown**: Select a league from the dropdown menu to filter and view all live matches from that league
+- **Search Functionality**: Search for matches by team name, abbreviation, match name, or league name
+- **Organized Display**: View all matches grouped by league, or filter by a specific league
 - **Detailed Statistics**: Click on any match to view comprehensive match statistics including:
   - Team statistics (possession, shots, passes, etc.)
   - Player leaders
   - Real-time match data
-- **Persistent Selection**: Your selected match is saved and persists across sessions
+- **Persistent Selection**: Your selected league is saved and persists across sessions
 - **Real-time Updates**: Scores and statistics update automatically
 
 ## How It Works
 
 1. **Open the Command**: Launch "Soccer Live Matches" from Raycast
-2. **Select a Match**: Use the dropdown menu to choose from all currently live matches
-3. **View Results**: The selected match's current score is displayed in the main view
-4. **View Statistics**: Press Enter or click on the match to see detailed statistics
+2. **Select a League** (Optional): Use the dropdown menu to filter matches by league, or leave it unselected to view all live matches
+3. **Search for Matches**: Use the search bar to find specific matches or teams by name, abbreviation, or league
+4. **View Results**: All live matches are displayed with current scores, grouped by league
+5. **View Statistics**: Press Enter or click on any match to see detailed statistics
 
 ## Supported Leagues
 
