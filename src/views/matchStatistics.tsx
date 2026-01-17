@@ -9,7 +9,26 @@ interface MatchStatisticsProps {
   awayScore?: string;
 }
 
-export default function MatchStatistics({ gameId, leagueCode, matchName, homeScore: propHomeScore, awayScore: propAwayScore }: MatchStatisticsProps) {
+const ProgressBar = (awayValue: string, homeValue: string) => {
+  const a = parseFloat(awayValue.replace(/%/g, "")) || 0;
+  const h = parseFloat(homeValue.replace(/%/g, "")) || 0;
+  const total = a + h;
+  if (total === 0) return "[░░░░░░░░░░]";
+
+  const width = 10;
+  const awayWidth = Math.round((a / total) * width);
+  const homeWidth = width - awayWidth;
+
+  return `[${"█".repeat(awayWidth)}${"░".repeat(homeWidth)}]`;
+};
+
+export default function MatchStatistics({
+  gameId,
+  leagueCode,
+  matchName,
+  homeScore: propHomeScore,
+  awayScore: propAwayScore,
+}: MatchStatisticsProps) {
   const { statsData, statsLoading, statsRevalidate } = getMatchStats(gameId, leagueCode);
 
   if (statsLoading) {
@@ -53,89 +72,93 @@ export default function MatchStatistics({ gameId, leagueCode, matchName, homeSco
   const homeScore = propHomeScore || competition?.competitors?.[1]?.score || homeTeam.score || "0";
   const awayScore = propAwayScore || competition?.competitors?.[0]?.score || awayTeam.score || "0";
 
-  // Get scoring plays
-  const scoringPlays = statsData.plays?.scoring || [];
+  // Get scoring plays and group by team
+  const awayGoals: Array<{ scorer: string; minute: string }> = [];
+  const homeGoals: Array<{ scorer: string; minute: string }> = [];
 
-  // Create markdown content
-  let statsMarkdown = `# ${matchName}\n\n`;
+  // Normalize and collect scoring plays from all potential locations
+  const rawScoringPlays: any[] = [
+    ...(statsData.header?.competitions?.[0]?.details?.filter(d => d.scoringPlay) || []),
+    ...(statsData.scoringPlays || []),
+    ...(statsData.plays?.scoring || []),
+    ...(statsData.competitions?.[0]?.scoringPlays || [])
+  ];
 
-  // Display Score
-  statsMarkdown += `## Score\n\n`;
-  statsMarkdown += `### ${awayTeam.team.displayName} ${awayScore} - ${homeScore} ${homeTeam.team.displayName}\n\n`;
-
-  // Display Goal Scorers
-  if (scoringPlays.length > 0) {
-    // Group goals by team
-    const awayGoals: Array<{ scorer: string; minute: string }> = [];
-    const homeGoals: Array<{ scorer: string; minute: string }> = [];
-
-    scoringPlays.forEach((play) => {
-      if (play.scoringPlay && play.athletesInvolved && play.athletesInvolved.length > 0) {
-        const scorer = play.athletesInvolved[0]?.athlete?.shortName || play.athletesInvolved[0]?.athlete?.displayName || "Unknown";
-        const minute = play.clock?.displayValue || `${play.period?.number || ""}'`;
-        const goalInfo = { scorer, minute };
-
-        // Match by team ID, abbreviation, or name
-        const playTeamId = play.team?.id;
-        const playTeamAbbr = play.team?.abbreviation;
-        
-        if (
-          playTeamId === awayTeam.team.id ||
-          playTeamAbbr === awayTeam.team.abbreviation
-        ) {
-          awayGoals.push(goalInfo);
-        } else if (
-          playTeamId === homeTeam.team.id ||
-          playTeamAbbr === homeTeam.team.abbreviation
-        ) {
-          homeGoals.push(goalInfo);
-        }
-      }
-    });
-
-    // Display goal scorers
-    if (awayGoals.length > 0 || homeGoals.length > 0) {
-      statsMarkdown += `### Goal Scorers\n\n`;
-      
-      // Display away team scorers
-      if (awayGoals.length > 0) {
-        const awayScorers = awayGoals.map((goal) => `${goal.scorer} (${goal.minute})`).join(", ");
-        statsMarkdown += `**${awayTeam.team.displayName}:** ${awayScorers}\n\n`;
-      } else {
-        statsMarkdown += `**${awayTeam.team.displayName}:** No goals\n\n`;
-      }
-
-      // Display home team scorers
-      if (homeGoals.length > 0) {
-        const homeScorers = homeGoals.map((goal) => `${goal.scorer} (${goal.minute})`).join(", ");
-        statsMarkdown += `**${homeTeam.team.displayName}:** ${homeScorers}\n\n`;
-      } else {
-        statsMarkdown += `**${homeTeam.team.displayName}:** No goals\n\n`;
-      }
+  // Deduplicate by a unique key (time + team + scorer) to avoid repeats if data is in multiple places
+  const uniquePlays = new Map<string, any>();
+  rawScoringPlays.forEach(play => {
+    const teamId = play.team?.id || "";
+    const minute = play.clock?.displayValue || play.period?.number || "";
+    const scorerName = play.participants?.[0]?.athlete?.displayName ||
+      play.athletesInvolved?.[0]?.athlete?.shortName ||
+      play.athletesInvolved?.[0]?.athlete?.displayName ||
+      play.text || "";
+    const key = `${minute}-${teamId}-${scorerName}`;
+    if (!uniquePlays.has(key)) {
+      uniquePlays.set(key, play);
     }
-  }
+  });
 
+  uniquePlays.forEach((play) => {
+    const scorer =
+      play.participants?.[0]?.athlete?.displayName ||
+      play.athletesInvolved?.[0]?.athlete?.shortName ||
+      play.athletesInvolved?.[0]?.athlete?.displayName ||
+      play.text?.split(" - ")?.[0] ||
+      "Unknown";
+
+    const minute = play.clock?.displayValue || (play.period?.number ? `${play.period.number}'` : "");
+    const goalInfo = { scorer, minute: minute.trim() };
+
+    const playTeamId = String(play.team?.id || "");
+    const playTeamAbbr = play.team?.abbreviation?.toUpperCase();
+
+    const awayId = String(awayTeam.team.id || "");
+    const awayAbbr = awayTeam.team.abbreviation?.toUpperCase();
+    const homeId = String(homeTeam.team.id || "");
+    const homeAbbr = homeTeam.team.abbreviation?.toUpperCase();
+
+    if ((playTeamId && playTeamId === awayId) || (playTeamAbbr && playTeamAbbr === awayAbbr)) {
+      awayGoals.push(goalInfo);
+    } else if ((playTeamId && playTeamId === homeId) || (playTeamAbbr && playTeamAbbr === homeAbbr)) {
+      homeGoals.push(goalInfo);
+    }
+  });
+
+  const awayGoalsStr = awayGoals.map((g) => `${g.scorer} ${g.minute}`).join(", ");
+  const homeGoalsStr = homeGoals.map((g) => `${g.scorer} ${g.minute}`).join(", ");
+
+  // Create header markdown
+  let statsMarkdown = `| | | |\n`;
+  statsMarkdown += `| :---: | :---: | :---: |\n`;
+  statsMarkdown += `| **${awayTeam.team.displayName}** | **${awayScore} - ${homeScore}** | **${homeTeam.team.displayName}** |\n`;
+
+  // Use a soccer ball if there are no goals to maintain the layout, or show the scorers
+  statsMarkdown += `| ${awayGoalsStr} | ⚽ | ${homeGoalsStr} |\n\n`;
   statsMarkdown += `---\n\n`;
-  statsMarkdown += `## Match Statistics\n\n`;
-  statsMarkdown += `| Statistic | ${awayTeam.team.abbreviation} | ${homeTeam.team.abbreviation} |\n`;
-  statsMarkdown += `|-----------|${"---".repeat(awayTeam.team.abbreviation.length + 2)}|${"---".repeat(homeTeam.team.abbreviation.length + 2)}|\n`;
+
+  statsMarkdown += `### 📊 Match Statistics\n\n`;
+  statsMarkdown += `| | | |\n`;
+  statsMarkdown += `| :--- | :---: | ---: |\n`;
 
   // Match up statistics by name
-  const statMap = new Map<string, { away: string; home: string }>();
+  const statMap = new Map<string, { away: string; home: string; displayName: string }>();
 
   awayStats.forEach((stat) => {
-    if (!statMap.has(stat.name)) {
-      statMap.set(stat.name, { away: stat.displayValue || "0", home: "0" });
-    } else {
-      const existing = statMap.get(stat.name)!;
-      existing.away = stat.displayValue || "0";
-      statMap.set(stat.name, existing);
-    }
+    statMap.set(stat.name, {
+      away: stat.displayValue || "0",
+      home: "0",
+      displayName: stat.displayName || stat.name,
+    });
   });
 
   homeStats.forEach((stat) => {
     if (!statMap.has(stat.name)) {
-      statMap.set(stat.name, { away: "0", home: stat.displayValue || "0" });
+      statMap.set(stat.name, {
+        away: "0",
+        home: stat.displayValue || "0",
+        displayName: stat.displayName || stat.name,
+      });
     } else {
       const existing = statMap.get(stat.name)!;
       existing.home = stat.displayValue || "0";
@@ -143,42 +166,49 @@ export default function MatchStatistics({ gameId, leagueCode, matchName, homeSco
     }
   });
 
-  statMap.forEach((value, key) => {
-    const statName = key.replace(/([A-Z])/g, " $1").trim();
-    statsMarkdown += `| ${statName} | ${value.away} | ${value.home} |\n`;
+  statMap.forEach((value) => {
+    statsMarkdown += `| ${value.away} | **${value.displayName}** | ${value.home} |\n`;
   });
-
-  // Add team leaders if available
-  if (statsData.leaders && statsData.leaders.length > 0) {
-    statsMarkdown += `\n## Team Leaders\n\n`;
-
-    statsData.leaders.forEach((leader, index) => {
-      const teamName = index === 0 ? awayTeam.team.displayName : homeTeam.team.displayName;
-      statsMarkdown += `### ${teamName}\n\n`;
-
-      leader.leaders?.forEach((category) => {
-        const topLeader = category.leaders?.[0];
-        if (topLeader) {
-          const categoryName = category.leaders?.[0]?.displayValue
-            ? Object.keys(category).find((k) => k !== "leaders") || "Leader"
-            : "";
-          statsMarkdown += `- **${categoryName || "Top Performer"}**: ${topLeader.athlete?.shortName || "N/A"} - ${topLeader.displayValue || "N/A"}\n`;
-        }
-      });
-      statsMarkdown += `\n`;
-    });
-  }
 
   return (
     <Detail
       markdown={statsMarkdown}
+      metadata={
+        <Detail.Metadata>
+          <Detail.Metadata.Label title="Match Details" />
+          <Detail.Metadata.Label title="Away" text={awayTeam.team.displayName} icon={awayTeam.team.logo} />
+          <Detail.Metadata.Label title="Home" text={homeTeam.team.displayName} icon={homeTeam.team.logo} />
+          <Detail.Metadata.Separator />
+          {statsData.leaders &&
+            statsData.leaders.map((leader, index) => {
+              const teamLabel = index === 0 ? "Away Leaders" : "Home Leaders";
+              return (
+                <Detail.Metadata.TagList key={index} title={teamLabel}>
+                  {leader.leaders?.slice(0, 3).map((category, catIndex) => {
+                    const topLeader = category.leaders?.[0];
+                    if (!topLeader) return null;
+                    return (
+                      <Detail.Metadata.TagList.Item
+                        key={catIndex}
+                        text={`${topLeader.athlete?.shortName}: ${topLeader.displayValue}`}
+                        color={Color.Blue}
+                      />
+                    );
+                  })}
+                </Detail.Metadata.TagList>
+              );
+            })}
+        </Detail.Metadata>
+      }
       actions={
         <ActionPanel>
-          <Action title="Refresh" icon={Icon.ArrowClockwise} onAction={statsRevalidate} shortcut={{ modifiers: ["cmd"], key: "r" }} />
-          <Action.OpenInBrowser
-            title="View on ESPN"
-            url={`https://www.espn.com/soccer/match?gameId=${gameId}`}
+          <Action
+            title="Refresh"
+            icon={Icon.ArrowClockwise}
+            onAction={statsRevalidate}
+            shortcut={{ modifiers: ["cmd"], key: "r" }}
           />
+          <Action.OpenInBrowser title="View on ESPN" url={`https://www.espn.com/soccer/match?gameId=${gameId}`} />
         </ActionPanel>
       }
     />
