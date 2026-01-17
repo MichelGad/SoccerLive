@@ -78,8 +78,39 @@ interface Competitor {
   score: string;
 }
 
+interface Participant {
+  athlete: {
+    id: string;
+    displayName: string;
+    shortName?: string;
+  };
+}
+
+interface Detail {
+  clock: {
+    displayValue: string;
+  };
+  team: {
+    id: string;
+    displayName: string;
+    abbreviation?: string;
+  };
+  participants?: Participant[];
+  scoringPlay?: boolean;
+  text?: string;
+}
+
+interface HeaderCompetition {
+  details?: Detail[];
+}
+
+interface Header {
+  competitions: HeaderCompetition[];
+}
+
 interface Competition {
   competitors: Competitor[];
+  scoringPlays?: ScoringPlay[];
 }
 
 interface MatchSummary {
@@ -87,6 +118,8 @@ interface MatchSummary {
   leaders: Leader[];
   plays?: Plays;
   competitions?: Competition[];
+  scoringPlays?: ScoringPlay[];
+  header?: Header;
 }
 
 export default function getMatchStats(gameId: string, leagueCode: string) {
