@@ -5,25 +5,33 @@ import MatchStatistics from "./views/matchStatistics";
 
 export default function SoccerLive() {
   const { allMatches, isLoading } = getLiveMatches();
-  const [selectedMatchId, setSelectedMatchId] = useState<string>("");
+  const [selectedLeague, setSelectedLeague] = useState<string>("");
 
   useEffect(() => {
-    async function loadStoredMatch() {
-      const storedValue = await LocalStorage.getItem("selectedSoccerMatch");
+    async function loadStoredLeague() {
+      const storedValue = await LocalStorage.getItem("selectedSoccerLeague");
       if (typeof storedValue === "string" && storedValue) {
-        setSelectedMatchId(storedValue);
+        setSelectedLeague(storedValue);
       }
     }
-    loadStoredMatch();
+    loadStoredLeague();
   }, []);
 
-  const selectedMatch: (Game & { leagueName: string; leagueCode: string }) | undefined = allMatches.find(
-    (match) => match.id === selectedMatchId
-  );
+  // Group matches by league
+  const matchesByLeague = allMatches.reduce((acc, match) => {
+    const leagueName = match.leagueName || "Other";
+    if (!acc[leagueName]) {
+      acc[leagueName] = [];
+    }
+    acc[leagueName].push(match);
+    return acc;
+  }, {} as Record<string, Array<Game & { leagueName: string; leagueCode: string }>>);
 
-  const handleMatchSelect = async (matchId: string) => {
-    setSelectedMatchId(matchId);
-    await LocalStorage.setItem("selectedSoccerMatch", matchId);
+  const selectedLeagueMatches = selectedLeague ? matchesByLeague[selectedLeague] || [] : [];
+
+  const handleLeagueSelect = async (leagueName: string) => {
+    setSelectedLeague(leagueName);
+    await LocalStorage.setItem("selectedSoccerLeague", leagueName);
   };
 
   if (isLoading && allMatches.length === 0) {
@@ -33,7 +41,7 @@ export default function SoccerLive() {
   if (allMatches.length === 0) {
     return (
       <List searchBarPlaceholder="No live matches found">
-        <List.EmptyView icon="Empty.png" title="No Live Matches" description="There are currently no live matches across all leagues." />
+        <List.EmptyView icon="soccer-field.png" title="No Live Matches" description="There are currently no live matches across all leagues." />
       </List>
     );
   }
@@ -43,80 +51,175 @@ export default function SoccerLive() {
       searchBarPlaceholder="Search for a match or team"
       searchBarAccessory={
         <List.Dropdown
-          tooltip="Select Live Match"
-          onChange={handleMatchSelect}
-          value={selectedMatchId}
+          tooltip="Select League"
+          onChange={handleLeagueSelect}
+          value={selectedLeague}
         >
-          <List.Dropdown.Item title="Select a match..." value="" />
-          {allMatches.map((match) => {
-            const homeTeam = match.competitions[0]?.competitors[1]?.team;
-            const awayTeam = match.competitions[0]?.competitors[0]?.team;
-            const homeScore = match.competitions[0]?.competitors[1]?.score || "0";
-            const awayScore = match.competitions[0]?.competitors[0]?.score || "0";
-            const status = match.competitions[0]?.status;
-            const clock = status?.displayClock || status?.type?.detail || "";
-
+          <List.Dropdown.Item title="Select a league..." value="" />
+          {Object.keys(matchesByLeague).map((leagueName) => {
+            const matchCount = matchesByLeague[leagueName].length;
             return (
               <List.Dropdown.Item
-                key={match.id}
-                title={`${awayTeam?.abbreviation || "Away"} ${awayScore} - ${homeScore} ${homeTeam?.abbreviation || "Home"} (${match.leagueName})`}
-                value={match.id}
+                key={leagueName}
+                title={`${leagueName} (${matchCount} ${matchCount === 1 ? 'match' : 'matches'})`}
+                value={leagueName}
               />
             );
           })}
         </List.Dropdown>
       }
       isLoading={isLoading}
+      filtering={true}
     >
-      {selectedMatch ? (
-        <List.Section title={`${selectedMatch.leagueName} - Live`}>
-          <List.Item
-            key={selectedMatch.id}
-            title={selectedMatch.name}
-            subtitle={`${selectedMatch.competitions[0]?.status?.displayClock || selectedMatch.competitions[0]?.status?.type?.detail || "Live"}`}
-            icon={{
-              source: selectedMatch.competitions[0]?.competitors[1]?.team?.logo || "Empty.png",
-            }}
-            accessories={[
-              {
-                text: {
-                  value: `${selectedMatch.competitions[0]?.competitors[1]?.team?.abbreviation} ${selectedMatch.competitions[0]?.competitors[1]?.score || "0"} - ${selectedMatch.competitions[0]?.competitors[0]?.score || "0"} ${selectedMatch.competitions[0]?.competitors[0]?.team?.abbreviation}`,
-                  color: Color.Green,
-                },
-                tooltip: "Live Score",
-              },
-              { icon: { source: Icon.Livestream, tintColor: Color.Green } },
-            ]}
-            actions={
-              <ActionPanel>
-                <Action.Push
-                  title="View Match Statistics"
-                  icon={Icon.BarChart}
-                  target={
-                    <MatchStatistics
-                      gameId={selectedMatch.id}
-                      leagueCode={selectedMatch.leagueCode}
-                      matchName={selectedMatch.name}
-                      homeScore={selectedMatch.competitions[0]?.competitors[1]?.score || "0"}
-                      awayScore={selectedMatch.competitions[0]?.competitors[0]?.score || "0"}
-                    />
-                  }
-                />
-                <Action.OpenInBrowser
-                  title="View on ESPN"
-                  url={selectedMatch.links[0]?.href || `https://www.espn.com/soccer/scoreboard/_/league/${selectedMatch.leagueCode}`}
-                />
-              </ActionPanel>
-            }
-          />
-        </List.Section>
-      ) : (
-        <List.EmptyView
-          icon="Empty.png"
-          title="Select a Match"
-          description="Choose a live match from the dropdown above to view its results and statistics."
-        />
-      )}
+      {(() => {
+        const matchesToShow = selectedLeague ? selectedLeagueMatches : allMatches;
+        
+        if (matchesToShow.length === 0) {
+          return selectedLeague ? (
+            <List.EmptyView
+              icon="soccer-field.png"
+              title="No Live Matches"
+              description={`There are currently no live matches in ${selectedLeague}.`}
+            />
+          ) : (
+            <List.EmptyView
+              icon="soccer-field.png"
+              title="No Live Matches"
+              description="There are currently no live matches across all leagues."
+            />
+          );
+        }
+
+        if (selectedLeague) {
+          // Show matches from selected league
+          return (
+            <List.Section title={`${selectedLeague} - Live Matches`}>
+              {matchesToShow.map((match) => {
+                const homeTeam = match.competitions[0]?.competitors[1]?.team;
+                const awayTeam = match.competitions[0]?.competitors[0]?.team;
+                const homeScore = match.competitions[0]?.competitors[1]?.score || "0";
+                const awayScore = match.competitions[0]?.competitors[0]?.score || "0";
+                const status = match.competitions[0]?.status;
+                const clock = status?.displayClock || status?.type?.detail || "Live";
+
+                return (
+                  <List.Item
+                    key={match.id}
+                    title={match.name}
+                    subtitle={clock}
+                    keywords={[
+                      match.name,
+                      homeTeam?.displayName || "",
+                      awayTeam?.displayName || "",
+                      homeTeam?.abbreviation || "",
+                      awayTeam?.abbreviation || "",
+                      match.leagueName || "",
+                    ]}
+                    icon={{
+                      source: homeTeam?.logo || "Empty.png",
+                    }}
+                    accessories={[
+                      {
+                        text: {
+                          value: `${awayTeam?.abbreviation || "Away"} ${awayScore} - ${homeScore} ${homeTeam?.abbreviation || "Home"}`,
+                          color: Color.Green,
+                        },
+                        tooltip: "Live Score",
+                      },
+                      { icon: { source: Icon.Livestream, tintColor: Color.Green } },
+                    ]}
+                    actions={
+                      <ActionPanel>
+                        <Action.Push
+                          title="View Match Statistics"
+                          icon={Icon.BarChart}
+                          target={
+                            <MatchStatistics
+                              gameId={match.id}
+                              leagueCode={match.leagueCode}
+                              matchName={match.name}
+                              homeScore={homeScore}
+                              awayScore={awayScore}
+                            />
+                          }
+                        />
+                        <Action.OpenInBrowser
+                          title="View on ESPN"
+                          url={match.links[0]?.href || `https://www.espn.com/soccer/scoreboard/_/league/${match.leagueCode}`}
+                        />
+                      </ActionPanel>
+                    }
+                  />
+                );
+              })}
+            </List.Section>
+          );
+        } else {
+          // Show all matches grouped by league
+          return Object.entries(matchesByLeague).map(([leagueName, matches]) => (
+            <List.Section key={leagueName} title={`${leagueName} - Live Matches`}>
+              {matches.map((match) => {
+                const homeTeam = match.competitions[0]?.competitors[1]?.team;
+                const awayTeam = match.competitions[0]?.competitors[0]?.team;
+                const homeScore = match.competitions[0]?.competitors[1]?.score || "0";
+                const awayScore = match.competitions[0]?.competitors[0]?.score || "0";
+                const status = match.competitions[0]?.status;
+                const clock = status?.displayClock || status?.type?.detail || "Live";
+
+                return (
+                  <List.Item
+                    key={match.id}
+                    title={match.name}
+                    subtitle={clock}
+                    keywords={[
+                      match.name,
+                      homeTeam?.displayName || "",
+                      awayTeam?.displayName || "",
+                      homeTeam?.abbreviation || "",
+                      awayTeam?.abbreviation || "",
+                      match.leagueName || "",
+                    ]}
+                    icon={{
+                      source: homeTeam?.logo || "Empty.png",
+                    }}
+                    accessories={[
+                      {
+                        text: {
+                          value: `${awayTeam?.abbreviation || "Away"} ${awayScore} - ${homeScore} ${homeTeam?.abbreviation || "Home"}`,
+                          color: Color.Green,
+                        },
+                        tooltip: "Live Score",
+                      },
+                      { icon: { source: Icon.Livestream, tintColor: Color.Green } },
+                    ]}
+                    actions={
+                      <ActionPanel>
+                        <Action.Push
+                          title="View Match Statistics"
+                          icon={Icon.BarChart}
+                          target={
+                            <MatchStatistics
+                              gameId={match.id}
+                              leagueCode={match.leagueCode}
+                              matchName={match.name}
+                              homeScore={homeScore}
+                              awayScore={awayScore}
+                            />
+                          }
+                        />
+                        <Action.OpenInBrowser
+                          title="View on ESPN"
+                          url={match.links[0]?.href || `https://www.espn.com/soccer/scoreboard/_/league/${match.leagueCode}`}
+                        />
+                      </ActionPanel>
+                    }
+                  />
+                );
+              })}
+            </List.Section>
+          ));
+        }
+      })()}
     </List>
   );
 }
