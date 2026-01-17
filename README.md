@@ -1,5 +1,5 @@
 <div align="center">
-<img src="./assets/Sportssync.png" width="175" alt="App Icon">
+<img src="./assets/soccer-field.png" width="175" alt="App Icon">
 
   <h1>Soccer Live</h1>
   <p>A Raycast Extension for Live Soccer Matches</p>
