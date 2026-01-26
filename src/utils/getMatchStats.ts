@@ -128,7 +128,7 @@ export default function getMatchStats(gameId: string, leagueCode: string) {
     data: statsData,
     revalidate: statsRevalidate,
   } = useFetch<MatchSummary>(
-    `https://site.web.api.espn.com/apis/site/v2/sports/soccer/${leagueCode}/summary?event=${gameId}`
+    `https://site.web.api.espn.com/apis/site/v2/sports/soccer/${leagueCode}/summary?event=${gameId}`,
   );
 
   return { statsData, statsLoading, statsRevalidate };

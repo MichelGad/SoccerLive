@@ -50,7 +50,12 @@ export default function Standings() {
   const items1 = standingsData?.children?.[0]?.standings?.entries || [];
   const items2 = standingsData?.children?.[1]?.standings?.entries || [];
 
-  const renderTeamItem = (team: any, index: number, position: number, isFavorite: boolean) => {
+  interface TeamEntry {
+    team: { id: string; displayName: string; abbreviation: string; logo?: string; links?: Array<{ href: string }> };
+    stats: Array<{ name: string; displayValue?: string; summary?: string }>;
+  }
+
+  const renderTeamItem = (team: TeamEntry, index: number, position: number, isFavorite: boolean) => {
     const stat1 = `${findStat(team?.stats, "gamesPlayed")} GP |`;
     const stat2 = `${findRecord(team?.stats, "overall")} |`;
     const stat3 = `${findStat(team?.stats, "points")} pts |`;
@@ -106,7 +111,7 @@ export default function Standings() {
               />
             )}
             <Action.OpenInBrowser
-              title="View on ESPN"
+              title="View on Espn"
               url={team.team.links?.[0]?.href || `https://www.espn.com/soccer/standings/_/league/${currentLeague}`}
             />
           </ActionPanel>

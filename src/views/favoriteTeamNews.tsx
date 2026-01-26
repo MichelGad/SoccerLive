@@ -29,7 +29,10 @@ export default function TeamNewsView({ favoriteTeams, dropdown }: Props) {
   return (
     <List searchBarPlaceholder="Search for an article" searchBarAccessory={dropdown} filtering={true}>
       {favoriteTeams.map((team) => {
-        const { articleData, articleLoading } = newsByLeague[team.leagueCode] || { articleData: null, articleLoading: false };
+        const { articleData, articleLoading } = newsByLeague[team.leagueCode] || {
+          articleData: null,
+          articleLoading: false,
+        };
         const articles = articleData?.articles || [];
 
         return (
@@ -66,7 +69,7 @@ export default function TeamNewsView({ favoriteTeams, dropdown }: Props) {
                     actions={
                       <ActionPanel>
                         <Action.OpenInBrowser
-                          title="Read Article on ESPN"
+                          title="Read Article on Espn"
                           url={article.links?.web?.href || `https://www.espn.com/soccer/${team.leagueCode}`}
                         />
                       </ActionPanel>

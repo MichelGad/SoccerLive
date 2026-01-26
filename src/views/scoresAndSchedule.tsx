@@ -149,7 +149,7 @@ export default function ScoresAndSchedule() {
               />
             )}
             <Action.OpenInBrowser
-              title="View on ESPN"
+              title="View on Espn"
               url={game.links?.[0]?.href || `https://www.espn.com/soccer/scoreboard/_/league/${currentLeague}`}
             />
             {homeTeam?.team && (
@@ -192,7 +192,7 @@ export default function ScoresAndSchedule() {
             />
           </ActionPanel>
         }
-      />
+      />,
     );
   });
 
@@ -218,7 +218,11 @@ export default function ScoresAndSchedule() {
       {scheduleLoading ? (
         <List.EmptyView icon="soccer-field.png" title="Loading games..." />
       ) : games.length === 0 ? (
-        <List.EmptyView icon="soccer-field.png" title="No Games Found" description="No games scheduled for this league." />
+        <List.EmptyView
+          icon="soccer-field.png"
+          title="No Games Found"
+          description="No games scheduled for this league."
+        />
       ) : (
         gameItems.map((sportGameDay, index) => (
           <List.Section

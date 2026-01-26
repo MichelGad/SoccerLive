@@ -10,12 +10,6 @@ interface Props {
 }
 
 export default function TeamStandingsView({ favoriteTeams, setFavoriteTeams, dropdown }: Props) {
-  // Get unique leagues
-  const uniqueLeagues = useMemo(() => {
-    const leagues = new Set(favoriteTeams.map((t) => t.leagueCode));
-    return Array.from(leagues);
-  }, [favoriteTeams]);
-
   // Call all hooks at top level - fetch standings for each unique league
   const engStandings = getStandings("ENG.1");
   const espStandings = getStandings("ESP.1");
@@ -31,7 +25,13 @@ export default function TeamStandingsView({ favoriteTeams, setFavoriteTeams, dro
       "ITA.1": itaStandings,
       "uefa.champions": uefaStandings,
     };
-  }, [engStandings.standingsData, espStandings.standingsData, gerStandings.standingsData, itaStandings.standingsData, uefaStandings.standingsData]);
+  }, [
+    engStandings.standingsData,
+    espStandings.standingsData,
+    gerStandings.standingsData,
+    itaStandings.standingsData,
+    uefaStandings.standingsData,
+  ]);
 
   const findStat = (stats: { name: string; displayValue: string }[], key: string): string =>
     stats?.find((stat) => stat.name === key)?.displayValue ?? "0";
@@ -89,8 +89,11 @@ export default function TeamStandingsView({ favoriteTeams, setFavoriteTeams, dro
                     }}
                   />
                   <Action.OpenInBrowser
-                    title="View on ESPN"
-                    url={teamStanding.team.links?.[0]?.href || `https://www.espn.com/soccer/standings/_/league/${team.leagueCode}`}
+                    title="View on Espn"
+                    url={
+                      teamStanding.team.links?.[0]?.href ||
+                      `https://www.espn.com/soccer/standings/_/league/${team.leagueCode}`
+                    }
                   />
                 </ActionPanel>
               }

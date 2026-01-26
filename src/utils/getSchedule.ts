@@ -53,9 +53,7 @@ export default function getSchedule(leagueCode: string) {
     isLoading: scheduleLoading,
     data: scheduleData,
     revalidate: scheduleRevalidate,
-  } = useFetch<Response>(
-    `https://site.api.espn.com/apis/site/v2/sports/soccer/${leagueCode}/scoreboard?dates=`,
-  );
+  } = useFetch<Response>(`https://site.api.espn.com/apis/site/v2/sports/soccer/${leagueCode}/scoreboard?dates=`);
 
   return { scheduleData, scheduleLoading, scheduleRevalidate };
 }

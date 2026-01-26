@@ -20,9 +20,7 @@ export default function getNews(leagueCode: string) {
     isLoading: articleLoading,
     data: articleData,
     revalidate: articleRevalidate,
-  } = useFetch<ArticlesResponse>(
-    `https://site.api.espn.com/apis/site/v2/sports/soccer/${leagueCode}/news?limit=50`,
-  );
+  } = useFetch<ArticlesResponse>(`https://site.api.espn.com/apis/site/v2/sports/soccer/${leagueCode}/news?limit=50`);
 
   return { articleData, articleLoading, articleRevalidate };
 }

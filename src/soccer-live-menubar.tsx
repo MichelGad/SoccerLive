@@ -38,7 +38,7 @@ export default function Command() {
     const clock = status?.displayClock || status?.type?.detail || "Live";
 
     let title = `${awayTeam?.abbreviation || "Away"} ${awayScore} - ${homeScore} ${homeTeam?.abbreviation || "Home"}`;
-    
+
     if (clock) {
       title += ` ${clock}`;
     }
@@ -49,18 +49,21 @@ export default function Command() {
   };
 
   // Group matches by league
-  const matchesByLeague = allMatches.reduce((acc, match) => {
-    const leagueName = match.leagueName || "Other";
-    if (!acc[leagueName]) {
-      acc[leagueName] = [];
-    }
-    acc[leagueName].push(match);
-    return acc;
-  }, {} as Record<string, Array<Game & { leagueName: string; leagueCode: string }>>);
+  const matchesByLeague = allMatches.reduce(
+    (acc, match) => {
+      const leagueName = match.leagueName || "Other";
+      if (!acc[leagueName]) {
+        acc[leagueName] = [];
+      }
+      acc[leagueName].push(match);
+      return acc;
+    },
+    {} as Record<string, Array<Game & { leagueName: string; leagueCode: string }>>,
+  );
 
   // Create menu items grouped by league
   const menuItems: JSX.Element[] = [];
-  
+
   Object.entries(matchesByLeague).forEach(([leagueName, matches]) => {
     menuItems.push(
       <MenuBarExtra.Section key={leagueName} title={leagueName}>
@@ -84,7 +87,7 @@ export default function Command() {
             />
           );
         })}
-      </MenuBarExtra.Section>
+      </MenuBarExtra.Section>,
     );
   });
 
@@ -105,7 +108,7 @@ export default function Command() {
         icon={Icon.ArrowClockwise}
         tooltip="Reset Menu Bar Title"
         onAction={clearSetTitle}
-      />
+      />,
     );
   }
 

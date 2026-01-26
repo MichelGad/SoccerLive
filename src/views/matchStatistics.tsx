@@ -9,23 +9,9 @@ interface MatchStatisticsProps {
   awayScore?: string;
 }
 
-const ProgressBar = (awayValue: string, homeValue: string) => {
-  const a = parseFloat(awayValue.replace(/%/g, "")) || 0;
-  const h = parseFloat(homeValue.replace(/%/g, "")) || 0;
-  const total = a + h;
-  if (total === 0) return "[░░░░░░░░░░]";
-
-  const width = 10;
-  const awayWidth = Math.round((a / total) * width);
-  const homeWidth = width - awayWidth;
-
-  return `[${"█".repeat(awayWidth)}${"░".repeat(homeWidth)}]`;
-};
-
 export default function MatchStatistics({
   gameId,
   leagueCode,
-  matchName,
   homeScore: propHomeScore,
   awayScore: propAwayScore,
 }: MatchStatisticsProps) {
@@ -77,22 +63,33 @@ export default function MatchStatistics({
   const homeGoals: Array<{ scorer: string; minute: string }> = [];
 
   // Normalize and collect scoring plays from all potential locations
-  const rawScoringPlays: any[] = [
-    ...(statsData.header?.competitions?.[0]?.details?.filter(d => d.scoringPlay) || []),
+  interface ScoringPlayData {
+    team?: { id?: string; abbreviation?: string };
+    clock?: { displayValue?: string };
+    period?: { number?: number };
+    participants?: Array<{ athlete?: { displayName?: string } }>;
+    athletesInvolved?: Array<{ athlete?: { shortName?: string; displayName?: string } }>;
+    text?: string;
+  }
+
+  const rawScoringPlays: ScoringPlayData[] = [
+    ...(statsData.header?.competitions?.[0]?.details?.filter((d) => d.scoringPlay) || []),
     ...(statsData.scoringPlays || []),
     ...(statsData.plays?.scoring || []),
-    ...(statsData.competitions?.[0]?.scoringPlays || [])
+    ...(statsData.competitions?.[0]?.scoringPlays || []),
   ];
 
   // Deduplicate by a unique key (time + team + scorer) to avoid repeats if data is in multiple places
-  const uniquePlays = new Map<string, any>();
-  rawScoringPlays.forEach(play => {
+  const uniquePlays = new Map<string, ScoringPlayData>();
+  rawScoringPlays.forEach((play) => {
     const teamId = play.team?.id || "";
     const minute = play.clock?.displayValue || play.period?.number || "";
-    const scorerName = play.participants?.[0]?.athlete?.displayName ||
+    const scorerName =
+      play.participants?.[0]?.athlete?.displayName ||
       play.athletesInvolved?.[0]?.athlete?.shortName ||
       play.athletesInvolved?.[0]?.athlete?.displayName ||
-      play.text || "";
+      play.text ||
+      "";
     const key = `${minute}-${teamId}-${scorerName}`;
     if (!uniquePlays.has(key)) {
       uniquePlays.set(key, play);
@@ -138,26 +135,193 @@ export default function MatchStatistics({
   statsMarkdown += `---\n\n`;
 
   statsMarkdown += `### 📊 Match Statistics\n\n`;
-  statsMarkdown += `| | | |\n`;
-  statsMarkdown += `| :--- | :---: | ---: |\n`;
+
+  // Define stat categories and priorities
+  type StatCategory = "offensive" | "defensive" | "possession" | "discipline" | "other";
+
+  interface StatInfo {
+    away: string;
+    home: string;
+    displayName: string;
+    category: StatCategory;
+    priority: number;
+  }
+
+  // Normalize stat names to clearer, more consistent display names
+  const normalizeStatName = (statName: string, displayName: string): string => {
+    const name = statName.toLowerCase();
+    const display = displayName.toLowerCase();
+
+    // Create a mapping for clearer names
+    if (name.includes("goal") || display.includes("goal")) {
+      return "Goals";
+    }
+    if (
+      (name.includes("shot") || display.includes("shot")) &&
+      (name.includes("on target") || display.includes("on target"))
+    ) {
+      return "Shots on Target";
+    }
+    if (name.includes("shot") || display.includes("shot")) {
+      return "Total Shots";
+    }
+    if (name.includes("assist") || display.includes("assist")) {
+      return "Assists";
+    }
+    if (name.includes("corner") || display.includes("corner")) {
+      return "Corner Kicks";
+    }
+    if (name.includes("cross") || display.includes("cross")) {
+      return "Crosses";
+    }
+    if (name.includes("offside") || display.includes("offside")) {
+      return "Offsides";
+    }
+    if (name.includes("tackle") || display.includes("tackle")) {
+      return "Tackles";
+    }
+    if (name.includes("intercept") || display.includes("intercept")) {
+      return "Interceptions";
+    }
+    if (name.includes("clearance") || display.includes("clearance")) {
+      return "Clearances";
+    }
+    if (name.includes("block") && (name.includes("shot") || display.includes("shot"))) {
+      return "Blocked Shots";
+    }
+    if (name.includes("block") || display.includes("block")) {
+      return "Blocks";
+    }
+    if (name.includes("save") || display.includes("save")) {
+      return "Saves";
+    }
+    if (name.includes("foul") || display.includes("foul")) {
+      return "Fouls";
+    }
+    if (name.includes("possession") || display.includes("possession")) {
+      return "Possession";
+    }
+    if (
+      (name.includes("pass") || display.includes("pass")) &&
+      (name.includes("accuracy") || display.includes("accuracy"))
+    ) {
+      return "Pass Accuracy";
+    }
+    if (name.includes("pass") || display.includes("pass")) {
+      return "Total Passes";
+    }
+    if (name.includes("yellow") || (name.includes("card") && display.includes("yellow"))) {
+      return "Yellow Cards";
+    }
+    if (name.includes("red") || (name.includes("card") && display.includes("red"))) {
+      return "Red Cards";
+    }
+
+    // For unknown stats, capitalize the display name properly
+    return displayName
+      .split(" ")
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(" ");
+  };
+
+  // Map stat names to categories and priorities (lower number = higher priority)
+  const getStatCategory = (statName: string, displayName: string): { category: StatCategory; priority: number } => {
+    const name = statName.toLowerCase();
+    const display = displayName.toLowerCase();
+
+    // Offensive stats (most important)
+    if (name.includes("goal") || display.includes("goal")) {
+      return { category: "offensive", priority: 1 };
+    }
+    if (name.includes("shot") || display.includes("shot")) {
+      if (name.includes("on target") || display.includes("on target")) {
+        return { category: "offensive", priority: 2 };
+      }
+      return { category: "offensive", priority: 3 };
+    }
+    if (name.includes("assist") || display.includes("assist")) {
+      return { category: "offensive", priority: 4 };
+    }
+    if (name.includes("corner") || display.includes("corner")) {
+      return { category: "offensive", priority: 5 };
+    }
+    if (name.includes("cross") || display.includes("cross")) {
+      return { category: "offensive", priority: 6 };
+    }
+    if (name.includes("offside") || display.includes("offside")) {
+      return { category: "offensive", priority: 7 };
+    }
+
+    // Defensive stats
+    if (name.includes("tackle") || display.includes("tackle")) {
+      return { category: "defensive", priority: 1 };
+    }
+    if (name.includes("intercept") || display.includes("intercept")) {
+      return { category: "defensive", priority: 2 };
+    }
+    if (name.includes("clearance") || display.includes("clearance")) {
+      return { category: "defensive", priority: 3 };
+    }
+    if (name.includes("block") || display.includes("block")) {
+      return { category: "defensive", priority: 4 };
+    }
+    if (name.includes("save") || display.includes("save")) {
+      return { category: "defensive", priority: 5 };
+    }
+    if (name.includes("foul") || display.includes("foul")) {
+      return { category: "defensive", priority: 6 };
+    }
+
+    // Possession stats
+    if (name.includes("possession") || display.includes("possession")) {
+      return { category: "possession", priority: 1 };
+    }
+    if (name.includes("pass") || display.includes("pass")) {
+      if (name.includes("accuracy") || display.includes("accuracy")) {
+        return { category: "possession", priority: 2 };
+      }
+      return { category: "possession", priority: 3 };
+    }
+
+    // Discipline stats
+    if (name.includes("yellow") || display.includes("yellow") || (name.includes("card") && !name.includes("red"))) {
+      return { category: "discipline", priority: 1 };
+    }
+    if (name.includes("red") || display.includes("red")) {
+      return { category: "discipline", priority: 2 };
+    }
+
+    // Default to other category
+    return { category: "other", priority: 99 };
+  };
 
   // Match up statistics by name
-  const statMap = new Map<string, { away: string; home: string; displayName: string }>();
+  const statMap = new Map<string, StatInfo>();
 
   awayStats.forEach((stat) => {
+    const rawDisplayName = stat.displayName || stat.name;
+    const { category, priority } = getStatCategory(stat.name, rawDisplayName);
+    const normalizedName = normalizeStatName(stat.name, rawDisplayName);
     statMap.set(stat.name, {
       away: stat.displayValue || "0",
       home: "0",
-      displayName: stat.displayName || stat.name,
+      displayName: normalizedName,
+      category,
+      priority,
     });
   });
 
   homeStats.forEach((stat) => {
+    const rawDisplayName = stat.displayName || stat.name;
     if (!statMap.has(stat.name)) {
+      const { category, priority } = getStatCategory(stat.name, rawDisplayName);
+      const normalizedName = normalizeStatName(stat.name, rawDisplayName);
       statMap.set(stat.name, {
         away: "0",
         home: stat.displayValue || "0",
-        displayName: stat.displayName || stat.name,
+        displayName: normalizedName,
+        category,
+        priority,
       });
     } else {
       const existing = statMap.get(stat.name)!;
@@ -166,8 +330,30 @@ export default function MatchStatistics({
     }
   });
 
-  statMap.forEach((value) => {
-    statsMarkdown += `| ${value.away} | **${value.displayName}** | ${value.home} |\n`;
+  // Group stats by category and sort by priority
+  const categoryOrder: StatCategory[] = ["offensive", "defensive", "possession", "discipline", "other"];
+  const categoryLabels: Record<StatCategory, string> = {
+    offensive: "⚽ Offensive",
+    defensive: "🛡️ Defensive",
+    possession: "🎯 Possession",
+    discipline: "📋 Discipline",
+    other: "📊 Other",
+  };
+
+  categoryOrder.forEach((category) => {
+    const categoryStats = Array.from(statMap.values())
+      .filter((stat) => stat.category === category)
+      .sort((a, b) => a.priority - b.priority);
+
+    if (categoryStats.length > 0) {
+      statsMarkdown += `\n#### ${categoryLabels[category]}\n\n`;
+      statsMarkdown += `| | | |\n`;
+      statsMarkdown += `| :--- | :---: | ---: |\n`;
+
+      categoryStats.forEach((stat) => {
+        statsMarkdown += `| ${stat.away} | **${stat.displayName}** | ${stat.home} |\n`;
+      });
+    }
   });
 
   return (
@@ -208,7 +394,7 @@ export default function MatchStatistics({
             onAction={statsRevalidate}
             shortcut={{ modifiers: ["cmd"], key: "r" }}
           />
-          <Action.OpenInBrowser title="View on ESPN" url={`https://www.espn.com/soccer/match?gameId=${gameId}`} />
+          <Action.OpenInBrowser title="View on Espn" url={`https://www.espn.com/soccer/match?gameId=${gameId}`} />
         </ActionPanel>
       }
     />

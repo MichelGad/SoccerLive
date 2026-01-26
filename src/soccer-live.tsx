@@ -18,14 +18,17 @@ export default function SoccerLive() {
   }, []);
 
   // Group matches by league
-  const matchesByLeague = allMatches.reduce((acc, match) => {
-    const leagueName = match.leagueName || "Other";
-    if (!acc[leagueName]) {
-      acc[leagueName] = [];
-    }
-    acc[leagueName].push(match);
-    return acc;
-  }, {} as Record<string, Array<Game & { leagueName: string; leagueCode: string }>>);
+  const matchesByLeague = allMatches.reduce(
+    (acc, match) => {
+      const leagueName = match.leagueName || "Other";
+      if (!acc[leagueName]) {
+        acc[leagueName] = [];
+      }
+      acc[leagueName].push(match);
+      return acc;
+    },
+    {} as Record<string, Array<Game & { leagueName: string; leagueCode: string }>>,
+  );
 
   const selectedLeagueMatches = selectedLeague ? matchesByLeague[selectedLeague] || [] : [];
 
@@ -41,7 +44,11 @@ export default function SoccerLive() {
   if (allMatches.length === 0) {
     return (
       <List searchBarPlaceholder="No live matches found">
-        <List.EmptyView icon="soccer-field.png" title="No Live Matches" description="There are currently no live matches across all leagues." />
+        <List.EmptyView
+          icon="soccer-field.png"
+          title="No Live Matches"
+          description="There are currently no live matches across all leagues."
+        />
       </List>
     );
   }
@@ -50,18 +57,14 @@ export default function SoccerLive() {
     <List
       searchBarPlaceholder="Search for a match or team"
       searchBarAccessory={
-        <List.Dropdown
-          tooltip="Select League"
-          onChange={handleLeagueSelect}
-          value={selectedLeague}
-        >
+        <List.Dropdown tooltip="Select League" onChange={handleLeagueSelect} value={selectedLeague}>
           <List.Dropdown.Item title="Select a league..." value="" />
           {Object.keys(matchesByLeague).map((leagueName) => {
             const matchCount = matchesByLeague[leagueName].length;
             return (
               <List.Dropdown.Item
                 key={leagueName}
-                title={`${leagueName} (${matchCount} ${matchCount === 1 ? 'match' : 'matches'})`}
+                title={`${leagueName} (${matchCount} ${matchCount === 1 ? "match" : "matches"})`}
                 value={leagueName}
               />
             );
@@ -73,7 +76,7 @@ export default function SoccerLive() {
     >
       {(() => {
         const matchesToShow = selectedLeague ? selectedLeagueMatches : allMatches;
-        
+
         if (matchesToShow.length === 0) {
           return selectedLeague ? (
             <List.EmptyView
@@ -144,8 +147,11 @@ export default function SoccerLive() {
                           }
                         />
                         <Action.OpenInBrowser
-                          title="View on ESPN"
-                          url={match.links[0]?.href || `https://www.espn.com/soccer/scoreboard/_/league/${match.leagueCode}`}
+                          title="View on Espn"
+                          url={
+                            match.links[0]?.href ||
+                            `https://www.espn.com/soccer/scoreboard/_/league/${match.leagueCode}`
+                          }
                         />
                       </ActionPanel>
                     }
@@ -208,8 +214,11 @@ export default function SoccerLive() {
                           }
                         />
                         <Action.OpenInBrowser
-                          title="View on ESPN"
-                          url={match.links[0]?.href || `https://www.espn.com/soccer/scoreboard/_/league/${match.leagueCode}`}
+                          title="View on Espn"
+                          url={
+                            match.links[0]?.href ||
+                            `https://www.espn.com/soccer/scoreboard/_/league/${match.leagueCode}`
+                          }
                         />
                       </ActionPanel>
                     }

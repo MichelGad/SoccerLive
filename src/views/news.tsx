@@ -73,7 +73,7 @@ export default function News() {
               actions={
                 <ActionPanel>
                   <Action.OpenInBrowser
-                    title="Read Article on ESPN"
+                    title="Read Article on Espn"
                     url={article.links?.web?.href || `https://www.espn.com/soccer/${currentLeague}`}
                   />
                   <Action.CopyToClipboard

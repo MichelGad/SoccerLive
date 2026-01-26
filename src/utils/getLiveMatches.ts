@@ -54,9 +54,13 @@ export default function getLiveMatches() {
   // Fetch all leagues in parallel
   const eplData = useFetch<Response>("https://site.api.espn.com/apis/site/v2/sports/soccer/ENG.1/scoreboard?dates=");
   const laLigaData = useFetch<Response>("https://site.api.espn.com/apis/site/v2/sports/soccer/ESP.1/scoreboard?dates=");
-  const bundesligaData = useFetch<Response>("https://site.api.espn.com/apis/site/v2/sports/soccer/GER.1/scoreboard?dates=");
+  const bundesligaData = useFetch<Response>(
+    "https://site.api.espn.com/apis/site/v2/sports/soccer/GER.1/scoreboard?dates=",
+  );
   const serieAData = useFetch<Response>("https://site.api.espn.com/apis/site/v2/sports/soccer/ITA.1/scoreboard?dates=");
-  const uefaData = useFetch<Response>("https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard?dates=");
+  const uefaData = useFetch<Response>(
+    "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard?dates=",
+  );
 
   const allData = [
     { data: eplData, league: SOCCER_LEAGUES[0] },

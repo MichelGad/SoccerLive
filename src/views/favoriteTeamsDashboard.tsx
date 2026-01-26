@@ -1,9 +1,10 @@
 import { List, LocalStorage, Color, Icon, Action, ActionPanel } from "@raycast/api";
 import { useEffect, useState } from "react";
-import { getFavoriteTeams, removeFavoriteTeam } from "../utils/favoriteTeams";
+import { getFavoriteTeams } from "../utils/favoriteTeams";
 import getSchedule from "../utils/getSchedule";
 import TeamStandingsView from "./favoriteTeamStandings";
 import TeamNewsView from "./favoriteTeamNews";
+import MatchStatistics from "./matchStatistics";
 
 interface FavoriteTeam {
   id: string;
@@ -106,9 +107,7 @@ export default function FavoriteTeamsDashboard() {
     const scheduleData = schedulesByLeague[team.leagueCode]?.scheduleData;
     if (scheduleData?.events) {
       scheduleData.events.forEach((game) => {
-        const isTeamInGame = game.competitions?.[0]?.competitors?.some(
-          (comp) => comp.team.id === team.id
-        );
+        const isTeamInGame = game.competitions?.[0]?.competitors?.some((comp) => comp.team.id === team.id);
         if (isTeamInGame) {
           allGames.push({ ...game, team });
         }
@@ -123,7 +122,7 @@ export default function FavoriteTeamsDashboard() {
   const upcomingGames = allGames.filter((game) => new Date(game.date) > now);
   const recentGames = allGames.filter((game) => new Date(game.date) <= now).reverse();
 
-  const renderGameItem = (game: Game & { team: FavoriteTeam }, isUpcoming: boolean) => {
+  const renderGameItem = (game: Game & { team: FavoriteTeam }, isUpcoming: boolean, isLastGame: boolean = false) => {
     const competition = game.competitions?.[0];
     const homeTeam = competition?.competitors?.[1];
     const awayTeam = competition?.competitors?.[0];
@@ -137,11 +136,36 @@ export default function FavoriteTeamsDashboard() {
     const awayScore = awayTeam?.score || "0";
     const clock = status?.displayClock || status?.type?.detail || "";
 
+    // Determine if favorite team won, lost, or drew
+    const favoriteTeamId = game.team.id;
+    const favoriteTeamCompetitor = competition?.competitors?.find((c) => c.team.id === favoriteTeamId);
+    const opponentCompetitor = competition?.competitors?.find((c) => c.team.id !== favoriteTeamId);
+    const favoriteScore = parseInt(favoriteTeamCompetitor?.score || "0");
+    const opponentScore = parseInt(opponentCompetitor?.score || "0");
+    let resultColor = Color.SecondaryText;
+    let resultIcon: Icon | undefined;
+    if (!isUpcoming && !isLive) {
+      if (favoriteScore > opponentScore) {
+        resultColor = Color.Green;
+        resultIcon = Icon.CheckCircle;
+      } else if (favoriteScore < opponentScore) {
+        resultColor = Color.Red;
+        resultIcon = Icon.XMarkCircle;
+      } else {
+        resultColor = Color.Orange;
+        resultIcon = Icon.Minus;
+      }
+    }
+
     return (
       <List.Item
         key={`${game.id}-${game.team.id}`}
-        title={game.name}
-        subtitle={`${game.team.leagueName} • ${gameDay} ${gameTime}`}
+        title={isLastGame ? `⭐ ${game.name}` : game.name}
+        subtitle={
+          isLastGame
+            ? `Last Game • ${game.team.leagueName} • ${gameDay} ${gameTime}`
+            : `${game.team.leagueName} • ${gameDay} ${gameTime}`
+        }
         icon={{
           source: homeTeam?.team?.logo || "soccer-field.png",
         }}
@@ -150,16 +174,32 @@ export default function FavoriteTeamsDashboard() {
             text: isLive
               ? `LIVE: ${awayTeam?.team?.abbreviation} ${awayScore} - ${homeScore} ${homeTeam?.team?.abbreviation} ${clock}`
               : isUpcoming
-              ? `Scheduled: ${gameTime}`
-              : `Final: ${awayTeam?.team?.abbreviation} ${awayScore} - ${homeScore} ${homeTeam?.team?.abbreviation}`,
-            color: isLive ? Color.Green : Color.SecondaryText,
+                ? `Scheduled: ${gameTime}`
+                : `Final: ${awayTeam?.team?.abbreviation} ${awayScore} - ${homeScore} ${homeTeam?.team?.abbreviation}`,
+            color: isLive ? Color.Green : isLastGame ? resultColor : Color.SecondaryText,
           },
           ...(isLive ? [{ icon: { source: Icon.Livestream, tintColor: Color.Green } }] : []),
+          ...(isLastGame && resultIcon ? [{ icon: { source: resultIcon, tintColor: resultColor } }] : []),
         ]}
         actions={
           <ActionPanel>
+            {!isUpcoming && (
+              <Action.Push
+                title="View Match Statistics"
+                icon={Icon.BarChart}
+                target={
+                  <MatchStatistics
+                    gameId={game.id}
+                    leagueCode={game.team.leagueCode}
+                    matchName={game.name}
+                    homeScore={homeScore}
+                    awayScore={awayScore}
+                  />
+                }
+              />
+            )}
             <Action.OpenInBrowser
-              title="View on ESPN"
+              title="View on Espn"
               url={game.links?.[0]?.href || `https://www.espn.com/soccer/scoreboard/_/league/${game.team.leagueCode}`}
             />
           </ActionPanel>
@@ -205,17 +245,25 @@ export default function FavoriteTeamsDashboard() {
       <List searchBarPlaceholder="Search for a game" searchBarAccessory={dropdown} filtering={true}>
         {favoriteTeams.map((team) => {
           const teamRecentGames = recentGames.filter((g) => g.team.id === team.id);
+          if (teamRecentGames.length === 0) {
+            return (
+              <List.Section key={team.id} title={`${team.name} (${team.leagueName})`}>
+                <List.Item title="No Recent Games" icon="soccer-field.png" subtitle="No recent games for this team" />
+              </List.Section>
+            );
+          }
+
+          // Get the most recent game (first in the reversed array)
+          const lastGame = teamRecentGames[0];
+          const otherRecentGames = teamRecentGames.slice(1);
+
           return (
             <List.Section key={team.id} title={`${team.name} (${team.leagueName})`}>
-              {teamRecentGames.length > 0 ? (
-                teamRecentGames.map((game) => renderGameItem(game, false))
-              ) : (
-                <List.Item
-                  title="No Recent Games"
-                  icon="soccer-field.png"
-                  subtitle="No recent games for this team"
-                />
-              )}
+              {/* Show last game first with highlighting */}
+              {renderGameItem(lastGame, false, true)}
+
+              {/* Show rest of recent games */}
+              {otherRecentGames.map((game) => renderGameItem(game, false, false))}
             </List.Section>
           );
         })}
