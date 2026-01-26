@@ -1,5 +1,6 @@
 import { List, LocalStorage, Color, Icon, Action, ActionPanel } from "@raycast/api";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
+import { useFetch } from "@raycast/utils";
 import { getFavoriteTeams } from "../utils/favoriteTeams";
 import getSchedule from "../utils/getSchedule";
 import TeamStandingsView from "./favoriteTeamStandings";
@@ -43,12 +44,50 @@ export default function FavoriteTeamsDashboard() {
   const [favoriteTeams, setFavoriteTeams] = useState<Awaited<ReturnType<typeof getFavoriteTeams>>>([]);
   const [selectedView, setSelectedView] = useState("Upcoming Games");
 
+  // Helper function to get date range for past games (last 7 days)
+  const dateRange = useMemo(() => {
+    const today = new Date();
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(today.getDate() - 7);
+
+    // Format dates as YYYYMMDD
+    const formatDate = (date: Date) => {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}${month}${day}`;
+    };
+
+    return `${formatDate(sevenDaysAgo)}-${formatDate(today)}`;
+  }, []);
+
   // Call all hooks at top level BEFORE any conditional returns - fetch schedules for all leagues
+  // Fetch both current games and recent past games
   const engSchedule = getSchedule("ENG.1");
   const espSchedule = getSchedule("ESP.1");
   const gerSchedule = getSchedule("GER.1");
   const itaSchedule = getSchedule("ITA.1");
   const uefaSchedule = getSchedule("uefa.champions");
+
+  // Fetch recent past games (last 7 days) for each league
+  interface ScheduleResponse {
+    events: Game[];
+  }
+  const engRecentSchedule = useFetch<ScheduleResponse>(
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/ENG.1/scoreboard?dates=${dateRange}`,
+  );
+  const espRecentSchedule = useFetch<ScheduleResponse>(
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/ESP.1/scoreboard?dates=${dateRange}`,
+  );
+  const gerRecentSchedule = useFetch<ScheduleResponse>(
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/GER.1/scoreboard?dates=${dateRange}`,
+  );
+  const itaRecentSchedule = useFetch<ScheduleResponse>(
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/ITA.1/scoreboard?dates=${dateRange}`,
+  );
+  const uefaRecentSchedule = useFetch<ScheduleResponse>(
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard?dates=${dateRange}`,
+  );
 
   useEffect(() => {
     async function loadFavoriteTeams() {
@@ -102,14 +141,38 @@ export default function FavoriteTeamsDashboard() {
     "uefa.champions": uefaSchedule,
   };
 
+  const recentSchedulesByLeague = {
+    "ENG.1": engRecentSchedule,
+    "ESP.1": espRecentSchedule,
+    "GER.1": gerRecentSchedule,
+    "ITA.1": itaRecentSchedule,
+    "uefa.champions": uefaRecentSchedule,
+  };
+
   const allGames: Array<Game & { team: FavoriteTeam }> = [];
+  const gameIds = new Set<string>(); // Track games to avoid duplicates
+
   favoriteTeams.forEach((team) => {
+    // Get games from current schedule
     const scheduleData = schedulesByLeague[team.leagueCode]?.scheduleData;
     if (scheduleData?.events) {
       scheduleData.events.forEach((game) => {
         const isTeamInGame = game.competitions?.[0]?.competitors?.some((comp) => comp.team.id === team.id);
-        if (isTeamInGame) {
+        if (isTeamInGame && !gameIds.has(game.id)) {
           allGames.push({ ...game, team });
+          gameIds.add(game.id);
+        }
+      });
+    }
+
+    // Get games from recent past schedule
+    const recentScheduleData = recentSchedulesByLeague[team.leagueCode]?.data;
+    if (recentScheduleData?.events) {
+      recentScheduleData.events.forEach((game) => {
+        const isTeamInGame = game.competitions?.[0]?.competitors?.some((comp) => comp.team.id === team.id);
+        if (isTeamInGame && !gameIds.has(game.id)) {
+          allGames.push({ ...game, team });
+          gameIds.add(game.id);
         }
       });
     }
@@ -119,8 +182,17 @@ export default function FavoriteTeamsDashboard() {
   allGames.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
   const now = new Date();
-  const upcomingGames = allGames.filter((game) => new Date(game.date) > now);
-  const recentGames = allGames.filter((game) => new Date(game.date) <= now).reverse();
+  // Filter games by status: upcoming (pre or in), recent (post/completed)
+  const upcomingGames = allGames.filter((game) => {
+    const status = game.competitions?.[0]?.status?.type?.state;
+    return status === "pre" || status === "in" || new Date(game.date) > now;
+  });
+  const recentGames = allGames
+    .filter((game) => {
+      const status = game.competitions?.[0]?.status?.type?.state;
+      return status === "post" || (new Date(game.date) <= now && status !== "pre" && status !== "in");
+    })
+    .reverse();
 
   const renderGameItem = (game: Game & { team: FavoriteTeam }, isUpcoming: boolean, isLastGame: boolean = false) => {
     const competition = game.competitions?.[0];
