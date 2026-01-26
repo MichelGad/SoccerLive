@@ -154,14 +154,19 @@ export default function MatchStatistics({
     const name = statName.toLowerCase();
     const display = displayName.toLowerCase();
     const value = (displayValue || "").toLowerCase();
-    
+
     // Combine name and display for better pattern matching
     const combined = `${name} ${display}`.toLowerCase();
 
     // Check if value is a percentage
-    const isPercentage = value.includes("%") || name.includes("percent") || display.includes("percent") || 
-                         name.includes("accuracy") || display.includes("accuracy") ||
-                         name.includes("possession") || display.includes("possession");
+    const isPercentage =
+      value.includes("%") ||
+      name.includes("percent") ||
+      display.includes("percent") ||
+      name.includes("accuracy") ||
+      display.includes("accuracy") ||
+      name.includes("possession") ||
+      display.includes("possession");
 
     // Create a mapping for clearer names with type indicators
     if (name.includes("goal") || display.includes("goal")) {
@@ -171,34 +176,61 @@ export default function MatchStatistics({
     if (name.includes("shot") || display.includes("shot") || combined.includes("shot")) {
       // Check for shot accuracy/percentage first (most specific)
       if (
-        combined.includes("accuracy") || combined.includes("pct") || combined.includes("percent") ||
-        value.includes("%") || value.match(/^0\.\d+$/) ||
-        name.includes("shotaccuracy") || name.includes("shotpct") || name.includes("shotpercent") ||
-        display.includes("shotaccuracy") || display.includes("shotpct") || display.includes("shotpercent")
+        combined.includes("accuracy") ||
+        combined.includes("pct") ||
+        combined.includes("percent") ||
+        value.includes("%") ||
+        value.match(/^0\.\d+$/) ||
+        name.includes("shotaccuracy") ||
+        name.includes("shotpct") ||
+        name.includes("shotpercent") ||
+        display.includes("shotaccuracy") ||
+        display.includes("shotpct") ||
+        display.includes("shotpercent")
       ) {
         return "Shot Accuracy %";
       }
       // Check for shots on target (various naming patterns - check combined string for better matching)
       if (
-        combined.includes("on target") || combined.includes("ontarget") || combined.includes("on goal") ||
-        combined.includes("ongoal") || combined.includes("ontarget") ||
-        name.includes("shotsontarget") || name.includes("shotsOnTarget") || name.includes("shotsonTarget") ||
-        name.includes("shotOnTarget") || name.includes("shotontarget") ||
-        display.includes("shotsontarget") || display.includes("shotsOnTarget") ||
-        (combined.includes("shot") && (combined.includes("on") || combined.includes("target")) && 
-         !combined.includes("accuracy") && !combined.includes("pct") && !value.includes("%") && !value.match(/^0\.\d+$/))
+        combined.includes("on target") ||
+        combined.includes("ontarget") ||
+        combined.includes("on goal") ||
+        combined.includes("ongoal") ||
+        combined.includes("ontarget") ||
+        name.includes("shotsontarget") ||
+        name.includes("shotsOnTarget") ||
+        name.includes("shotsonTarget") ||
+        name.includes("shotOnTarget") ||
+        name.includes("shotontarget") ||
+        display.includes("shotsontarget") ||
+        display.includes("shotsOnTarget") ||
+        (combined.includes("shot") &&
+          (combined.includes("on") || combined.includes("target")) &&
+          !combined.includes("accuracy") &&
+          !combined.includes("pct") &&
+          !value.includes("%") &&
+          !value.match(/^0\.\d+$/))
       ) {
         return "Shots on Target";
       }
       // Check for total shots (default for generic "shots" stat)
       if (
-        combined.includes("total") || name === "shots" || display === "shots" ||
-        name === "shot" || display === "shot" ||
-        name.includes("shotstotal") || name.includes("shotsTotal") ||
-        display.includes("shotstotal") || display.includes("shotsTotal") ||
-        (combined.includes("shot") && !combined.includes("on") && !combined.includes("target") && 
-         !combined.includes("accuracy") && !combined.includes("pct") && 
-         !value.includes("%") && !value.match(/^0\.\d+$/))
+        combined.includes("total") ||
+        name === "shots" ||
+        display === "shots" ||
+        name === "shot" ||
+        display === "shot" ||
+        name.includes("shotstotal") ||
+        name.includes("shotsTotal") ||
+        display.includes("shotstotal") ||
+        display.includes("shotsTotal") ||
+        (combined.includes("shot") &&
+          !combined.includes("on") &&
+          !combined.includes("target") &&
+          !combined.includes("accuracy") &&
+          !combined.includes("pct") &&
+          !value.includes("%") &&
+          !value.match(/^0\.\d+$/))
       ) {
         return "Total Shots";
       }
@@ -331,7 +363,12 @@ export default function MatchStatistics({
       }
       return "Short Passes";
     }
-    if (name.includes("long ball") || display.includes("long ball") || name.includes("longball") || display.includes("longball")) {
+    if (
+      name.includes("long ball") ||
+      display.includes("long ball") ||
+      name.includes("longball") ||
+      display.includes("longball")
+    ) {
       if (name.includes("total") || display.includes("total")) {
         return "Total Long Balls";
       }
@@ -349,13 +386,17 @@ export default function MatchStatistics({
       .split(" ")
       .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
       .join(" ");
-    
+
     if (isPercentage && !baseName.includes("%")) {
       baseName += " %";
-    } else if (!isPercentage && (name.includes("total") || display.includes("total")) && !baseName.toLowerCase().includes("total")) {
+    } else if (
+      !isPercentage &&
+      (name.includes("total") || display.includes("total")) &&
+      !baseName.toLowerCase().includes("total")
+    ) {
       baseName = "Total " + baseName;
     }
-    
+
     return baseName;
   };
 
@@ -467,10 +508,11 @@ export default function MatchStatistics({
       const existing = statMap.get(stat.name)!;
       existing.home = stat.displayValue || "0";
       // Re-normalize with both away and home values to get better detection
-      const combinedValue = `${existing.away}|${stat.displayValue || "0"}`;
       const betterName = normalizeStatName(stat.name, rawDisplayName, stat.displayValue || existing.away);
-      if (betterName !== existing.displayName && 
-          (betterName.includes("%") || betterName.includes("Total") || betterName.includes("on Target"))) {
+      if (
+        betterName !== existing.displayName &&
+        (betterName.includes("%") || betterName.includes("Total") || betterName.includes("on Target"))
+      ) {
         existing.displayName = betterName;
       }
       statMap.set(stat.name, existing);
@@ -481,15 +523,19 @@ export default function MatchStatistics({
   const filterImportantStats = (stats: StatInfo[]): StatInfo[] => {
     // Group stats by base type (e.g., "shots", "passes", "tackles")
     const statGroups = new Map<string, StatInfo[]>();
-    
+
     stats.forEach((stat) => {
       const displayLower = stat.displayName.toLowerCase();
       const originalNameLower = (stat.originalName || "").toLowerCase();
       const originalDisplayLower = (stat.originalDisplayName || "").toLowerCase();
       let baseType = "";
-      
+
       // Identify base stat type - check both display name and original names
-      if (displayLower.includes("shot") || originalNameLower.includes("shot") || originalDisplayLower.includes("shot")) {
+      if (
+        displayLower.includes("shot") ||
+        originalNameLower.includes("shot") ||
+        originalDisplayLower.includes("shot")
+      ) {
         baseType = "shots";
       } else if (displayLower.includes("pass")) {
         baseType = "passes";
@@ -517,49 +563,42 @@ export default function MatchStatistics({
         // For other stats, use the display name as the base type
         baseType = stat.displayName.toLowerCase();
       }
-      
+
       if (!statGroups.has(baseType)) {
         statGroups.set(baseType, []);
       }
       statGroups.get(baseType)!.push(stat);
     });
-    
+
     const filteredStats: StatInfo[] = [];
-    
-    statGroups.forEach((groupStats, baseType) => {
+
+    statGroups.forEach((groupStats) => {
       // If only one stat of this type, keep it
       if (groupStats.length === 1) {
         filteredStats.push(groupStats[0]);
         return;
       }
-      
+
       // For multiple stats of the same type, keep only important ones
       const importantStats: StatInfo[] = [];
-      
+
       // Priority order: Total, Percentage, then key metrics
-      const totalStat = groupStats.find((s) => 
-        s.displayName.toLowerCase().includes("total") && 
-        !s.displayName.toLowerCase().includes("%")
+      const totalStat = groupStats.find(
+        (s) => s.displayName.toLowerCase().includes("total") && !s.displayName.toLowerCase().includes("%"),
       );
-      const percentageStat = groupStats.find((s) => 
-        s.displayName.toLowerCase().includes("%") || 
-        s.displayName.toLowerCase().includes("pct") ||
-        s.displayName.toLowerCase().includes("accuracy")
+      const percentageStat = groupStats.find(
+        (s) =>
+          s.displayName.toLowerCase().includes("%") ||
+          s.displayName.toLowerCase().includes("pct") ||
+          s.displayName.toLowerCase().includes("accuracy"),
       );
-      const onTargetStat = groupStats.find((s) => 
-        s.displayName.toLowerCase().includes("on target")
+      const onTargetStat = groupStats.find((s) => s.displayName.toLowerCase().includes("on target"));
+      const accurateStat = groupStats.find(
+        (s) => s.displayName.toLowerCase().includes("accurate") && !s.displayName.toLowerCase().includes("%"),
       );
-      const accurateStat = groupStats.find((s) => 
-        s.displayName.toLowerCase().includes("accurate") && 
-        !s.displayName.toLowerCase().includes("%")
-      );
-      const wonStat = groupStats.find((s) => 
-        s.displayName.toLowerCase().includes("won")
-      );
-      const completedStat = groupStats.find((s) => 
-        s.displayName.toLowerCase().includes("completed")
-      );
-      
+      const wonStat = groupStats.find((s) => s.displayName.toLowerCase().includes("won"));
+      const completedStat = groupStats.find((s) => s.displayName.toLowerCase().includes("completed"));
+
       // Add stats in priority order
       if (totalStat) importantStats.push(totalStat);
       if (onTargetStat) importantStats.push(onTargetStat);
@@ -567,15 +606,15 @@ export default function MatchStatistics({
       if (wonStat) importantStats.push(wonStat);
       if (completedStat) importantStats.push(completedStat);
       if (percentageStat) importantStats.push(percentageStat);
-      
+
       // If no important stats found, keep the first one (shouldn't happen, but safety)
       if (importantStats.length === 0 && groupStats.length > 0) {
         importantStats.push(groupStats[0]);
       }
-      
+
       filteredStats.push(...importantStats);
     });
-    
+
     return filteredStats;
   };
 
