@@ -8,7 +8,7 @@
 
 <br>
 
-Soccer Live is a comprehensive Raycast extension to track live soccer matches, standings, news, and schedules across all major European leagues. View real-time scores, match statistics, detailed game information, league standings, news articles, and manage your favorite teams directly in Raycast.
+Soccer Live is a comprehensive Raycast extension to track live soccer matches, standings, news, and schedules across major European leagues, European competitions, and international tournaments. View real-time scores, match statistics, detailed game information, league standings, news articles, and manage your favorite teams directly in Raycast.
 
 ## Features
 
@@ -24,11 +24,9 @@ Soccer Live is a comprehensive Raycast extension to track live soccer matches, s
   - Current standings position
   - Latest news articles
 - **Multi-League Support**: 
-  - English Premier League (EPL)
-  - La Liga (Spain)
-  - German Bundesliga
-  - Italian Serie A
-  - UEFA Champions League
+  - **European Domestic Leagues**: Premier League, La Liga, Bundesliga, Serie A, Ligue 1, Eredivisie, Primeira Liga, and more
+  - **European Competitions**: Champions League, Europa League, Europa Conference League, UEFA European Championship
+  - **International Tournaments**: FIFA World Cup, AFCON, Copa América, CONCACAF Gold Cup, AFC Asian Cup, and more
 
 ### User Experience Features
 
@@ -102,11 +100,34 @@ The extension provides 6 main commands:
 
 ## Supported Leagues
 
+### European Domestic Leagues
 - English Premier League (ENG.1)
 - La Liga (ESP.1)
 - German Bundesliga (GER.1)
 - Italian Serie A (ITA.1)
+- French Ligue 1 (FRA.1)
+- Dutch Eredivisie (NED.1)
+- Portuguese Primeira Liga (POR.1)
+- Belgian Pro League (BEL.1)
+- Scottish Premiership (SCO.1)
+- Turkish Süper Lig (TUR.1)
+- Greek Super League (GRE.1)
+- Austrian Bundesliga (AUT.1)
+- Swiss Super League (SUI.1)
+
+### European Competitions
 - UEFA Champions League (uefa.champions)
+- UEFA Europa League (uefa.europa)
+- UEFA Europa Conference League (uefa.europa.conference)
+- UEFA European Championship (uefa.euro)
+
+### International Competitions
+- FIFA World Cup (fifa.world)
+- Africa Cup of Nations - AFCON (africa.cup)
+- Copa América (copa.america)
+- CONCACAF Gold Cup (concacaf.gold)
+- AFC Asian Cup (afc.asian)
+- FIFA Club World Cup (fifa.club)
 
 ## Requirements
 
