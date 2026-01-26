@@ -10,12 +10,22 @@ interface Props {
 }
 
 export default function TeamStandingsView({ favoriteTeams, setFavoriteTeams, dropdown }: Props) {
-  // Call all hooks at top level - fetch standings for each unique league
+  // Call all hooks at top level - fetch standings for expanded list of leagues
   const engStandings = getStandings("ENG.1");
   const espStandings = getStandings("ESP.1");
   const gerStandings = getStandings("GER.1");
   const itaStandings = getStandings("ITA.1");
-  const uefaStandings = getStandings("uefa.champions");
+  const fraStandings = getStandings("FRA.1");
+  const nedStandings = getStandings("NED.1");
+  const porStandings = getStandings("POR.1");
+  const belStandings = getStandings("BEL.1");
+  const scoStandings = getStandings("SCO.1");
+  const turStandings = getStandings("TUR.1");
+  const uefaChampionsStandings = getStandings("uefa.champions");
+  const uefaEuropaStandings = getStandings("uefa.europa");
+  const uefaEuroStandings = getStandings("uefa.euro");
+  const fifaWorldStandings = getStandings("fifa.world");
+  const africaCupStandings = getStandings("africa.cup");
 
   const standingsByLeague = useMemo(() => {
     return {
@@ -23,14 +33,34 @@ export default function TeamStandingsView({ favoriteTeams, setFavoriteTeams, dro
       "ESP.1": espStandings,
       "GER.1": gerStandings,
       "ITA.1": itaStandings,
-      "uefa.champions": uefaStandings,
+      "FRA.1": fraStandings,
+      "NED.1": nedStandings,
+      "POR.1": porStandings,
+      "BEL.1": belStandings,
+      "SCO.1": scoStandings,
+      "TUR.1": turStandings,
+      "uefa.champions": uefaChampionsStandings,
+      "uefa.europa": uefaEuropaStandings,
+      "uefa.euro": uefaEuroStandings,
+      "fifa.world": fifaWorldStandings,
+      "africa.cup": africaCupStandings,
     };
   }, [
     engStandings.standingsData,
     espStandings.standingsData,
     gerStandings.standingsData,
     itaStandings.standingsData,
-    uefaStandings.standingsData,
+    fraStandings.standingsData,
+    nedStandings.standingsData,
+    porStandings.standingsData,
+    belStandings.standingsData,
+    scoStandings.standingsData,
+    turStandings.standingsData,
+    uefaChampionsStandings.standingsData,
+    uefaEuropaStandings.standingsData,
+    uefaEuroStandings.standingsData,
+    fifaWorldStandings.standingsData,
+    africaCupStandings.standingsData,
   ]);
 
   const findStat = (stats: { name: string; displayValue: string }[], key: string): string =>

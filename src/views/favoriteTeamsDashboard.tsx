@@ -62,12 +62,22 @@ export default function FavoriteTeamsDashboard() {
   }, []);
 
   // Call all hooks at top level BEFORE any conditional returns - fetch schedules for all leagues
-  // Fetch both current games and recent past games
+  // Fetch both current games and recent past games - expanded to support more leagues
   const engSchedule = getSchedule("ENG.1");
   const espSchedule = getSchedule("ESP.1");
   const gerSchedule = getSchedule("GER.1");
   const itaSchedule = getSchedule("ITA.1");
-  const uefaSchedule = getSchedule("uefa.champions");
+  const fraSchedule = getSchedule("FRA.1");
+  const nedSchedule = getSchedule("NED.1");
+  const porSchedule = getSchedule("POR.1");
+  const belSchedule = getSchedule("BEL.1");
+  const scoSchedule = getSchedule("SCO.1");
+  const turSchedule = getSchedule("TUR.1");
+  const uefaChampionsSchedule = getSchedule("uefa.champions");
+  const uefaEuropaSchedule = getSchedule("uefa.europa");
+  const uefaEuroSchedule = getSchedule("uefa.euro");
+  const fifaWorldSchedule = getSchedule("fifa.world");
+  const africaCupSchedule = getSchedule("africa.cup");
 
   // Fetch recent past games (last 7 days) for each league
   interface ScheduleResponse {
@@ -85,8 +95,38 @@ export default function FavoriteTeamsDashboard() {
   const itaRecentSchedule = useFetch<ScheduleResponse>(
     `https://site.api.espn.com/apis/site/v2/sports/soccer/ITA.1/scoreboard?dates=${dateRange}`,
   );
-  const uefaRecentSchedule = useFetch<ScheduleResponse>(
+  const fraRecentSchedule = useFetch<ScheduleResponse>(
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/FRA.1/scoreboard?dates=${dateRange}`,
+  );
+  const nedRecentSchedule = useFetch<ScheduleResponse>(
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/NED.1/scoreboard?dates=${dateRange}`,
+  );
+  const porRecentSchedule = useFetch<ScheduleResponse>(
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/POR.1/scoreboard?dates=${dateRange}`,
+  );
+  const belRecentSchedule = useFetch<ScheduleResponse>(
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/BEL.1/scoreboard?dates=${dateRange}`,
+  );
+  const scoRecentSchedule = useFetch<ScheduleResponse>(
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/SCO.1/scoreboard?dates=${dateRange}`,
+  );
+  const turRecentSchedule = useFetch<ScheduleResponse>(
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/TUR.1/scoreboard?dates=${dateRange}`,
+  );
+  const uefaChampionsRecentSchedule = useFetch<ScheduleResponse>(
     `https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard?dates=${dateRange}`,
+  );
+  const uefaEuropaRecentSchedule = useFetch<ScheduleResponse>(
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.europa/scoreboard?dates=${dateRange}`,
+  );
+  const uefaEuroRecentSchedule = useFetch<ScheduleResponse>(
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.euro/scoreboard?dates=${dateRange}`,
+  );
+  const fifaWorldRecentSchedule = useFetch<ScheduleResponse>(
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world/scoreboard?dates=${dateRange}`,
+  );
+  const africaCupRecentSchedule = useFetch<ScheduleResponse>(
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/africa.cup/scoreboard?dates=${dateRange}`,
   );
 
   useEffect(() => {
@@ -133,20 +173,40 @@ export default function FavoriteTeamsDashboard() {
     );
   }
 
-  const schedulesByLeague = {
+  const schedulesByLeague: Record<string, ReturnType<typeof getSchedule>> = {
     "ENG.1": engSchedule,
     "ESP.1": espSchedule,
     "GER.1": gerSchedule,
     "ITA.1": itaSchedule,
-    "uefa.champions": uefaSchedule,
+    "FRA.1": fraSchedule,
+    "NED.1": nedSchedule,
+    "POR.1": porSchedule,
+    "BEL.1": belSchedule,
+    "SCO.1": scoSchedule,
+    "TUR.1": turSchedule,
+    "uefa.champions": uefaChampionsSchedule,
+    "uefa.europa": uefaEuropaSchedule,
+    "uefa.euro": uefaEuroSchedule,
+    "fifa.world": fifaWorldSchedule,
+    "africa.cup": africaCupSchedule,
   };
 
-  const recentSchedulesByLeague = {
+  const recentSchedulesByLeague: Record<string, ReturnType<typeof useFetch<ScheduleResponse>>> = {
     "ENG.1": engRecentSchedule,
     "ESP.1": espRecentSchedule,
     "GER.1": gerRecentSchedule,
     "ITA.1": itaRecentSchedule,
-    "uefa.champions": uefaRecentSchedule,
+    "FRA.1": fraRecentSchedule,
+    "NED.1": nedRecentSchedule,
+    "POR.1": porRecentSchedule,
+    "BEL.1": belRecentSchedule,
+    "SCO.1": scoRecentSchedule,
+    "TUR.1": turRecentSchedule,
+    "uefa.champions": uefaChampionsRecentSchedule,
+    "uefa.europa": uefaEuropaRecentSchedule,
+    "uefa.euro": uefaEuroRecentSchedule,
+    "fifa.world": fifaWorldRecentSchedule,
+    "africa.cup": africaCupRecentSchedule,
   };
 
   const allGames: Array<Game & { team: FavoriteTeam }> = [];

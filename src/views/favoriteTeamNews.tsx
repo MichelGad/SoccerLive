@@ -9,12 +9,22 @@ interface Props {
 }
 
 export default function TeamNewsView({ favoriteTeams, dropdown }: Props) {
-  // Call all hooks at top level - fetch news for each league
+  // Call all hooks at top level - fetch news for expanded list of leagues
   const engNews = getNews("ENG.1");
   const espNews = getNews("ESP.1");
   const gerNews = getNews("GER.1");
   const itaNews = getNews("ITA.1");
-  const uefaNews = getNews("uefa.champions");
+  const fraNews = getNews("FRA.1");
+  const nedNews = getNews("NED.1");
+  const porNews = getNews("POR.1");
+  const belNews = getNews("BEL.1");
+  const scoNews = getNews("SCO.1");
+  const turNews = getNews("TUR.1");
+  const uefaChampionsNews = getNews("uefa.champions");
+  const uefaEuropaNews = getNews("uefa.europa");
+  const uefaEuroNews = getNews("uefa.euro");
+  const fifaWorldNews = getNews("fifa.world");
+  const africaCupNews = getNews("africa.cup");
 
   const newsByLeague = useMemo(() => {
     return {
@@ -22,9 +32,35 @@ export default function TeamNewsView({ favoriteTeams, dropdown }: Props) {
       "ESP.1": espNews,
       "GER.1": gerNews,
       "ITA.1": itaNews,
-      "uefa.champions": uefaNews,
+      "FRA.1": fraNews,
+      "NED.1": nedNews,
+      "POR.1": porNews,
+      "BEL.1": belNews,
+      "SCO.1": scoNews,
+      "TUR.1": turNews,
+      "uefa.champions": uefaChampionsNews,
+      "uefa.europa": uefaEuropaNews,
+      "uefa.euro": uefaEuroNews,
+      "fifa.world": fifaWorldNews,
+      "africa.cup": africaCupNews,
     };
-  }, [engNews.articleData, espNews.articleData, gerNews.articleData, itaNews.articleData, uefaNews.articleData]);
+  }, [
+    engNews.articleData,
+    espNews.articleData,
+    gerNews.articleData,
+    itaNews.articleData,
+    fraNews.articleData,
+    nedNews.articleData,
+    porNews.articleData,
+    belNews.articleData,
+    scoNews.articleData,
+    turNews.articleData,
+    uefaChampionsNews.articleData,
+    uefaEuropaNews.articleData,
+    uefaEuroNews.articleData,
+    fifaWorldNews.articleData,
+    africaCupNews.articleData,
+  ]);
 
   return (
     <List searchBarPlaceholder="Search for an article" searchBarAccessory={dropdown} filtering={true}>
