@@ -45,7 +45,7 @@ export default function FavoriteTeamsDashboard() {
   const [selectedView, setSelectedView] = useState("Upcoming Games");
 
   // Helper function to get date range for past games (last 7 days)
-  const dateRange = useMemo(() => {
+  const pastDateRange = useMemo(() => {
     const today = new Date();
     const sevenDaysAgo = new Date();
     sevenDaysAgo.setDate(today.getDate() - 7);
@@ -59,6 +59,23 @@ export default function FavoriteTeamsDashboard() {
     };
 
     return `${formatDate(sevenDaysAgo)}-${formatDate(today)}`;
+  }, []);
+
+  // Helper function to get date range for future games (next 14 days)
+  const futureDateRange = useMemo(() => {
+    const today = new Date();
+    const fourteenDaysAhead = new Date();
+    fourteenDaysAhead.setDate(today.getDate() + 14);
+
+    // Format dates as YYYYMMDD
+    const formatDate = (date: Date) => {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}${month}${day}`;
+    };
+
+    return `${formatDate(today)}-${formatDate(fourteenDaysAhead)}`;
   }, []);
 
   // Call all hooks at top level BEFORE any conditional returns - fetch schedules for all leagues
@@ -79,54 +96,103 @@ export default function FavoriteTeamsDashboard() {
   const fifaWorldSchedule = getSchedule("fifa.world");
   const africaCupSchedule = getSchedule("africa.cup");
 
-  // Fetch recent past games (last 7 days) for each league
+  // Fetch recent past games (last 7 days) and future games (next 14 days) for each league
   interface ScheduleResponse {
     events: Game[];
   }
+  
+  // Past games (last 7 days)
   const engRecentSchedule = useFetch<ScheduleResponse>(
-    `https://site.api.espn.com/apis/site/v2/sports/soccer/ENG.1/scoreboard?dates=${dateRange}`,
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/ENG.1/scoreboard?dates=${pastDateRange}`,
   );
   const espRecentSchedule = useFetch<ScheduleResponse>(
-    `https://site.api.espn.com/apis/site/v2/sports/soccer/ESP.1/scoreboard?dates=${dateRange}`,
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/ESP.1/scoreboard?dates=${pastDateRange}`,
   );
   const gerRecentSchedule = useFetch<ScheduleResponse>(
-    `https://site.api.espn.com/apis/site/v2/sports/soccer/GER.1/scoreboard?dates=${dateRange}`,
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/GER.1/scoreboard?dates=${pastDateRange}`,
   );
   const itaRecentSchedule = useFetch<ScheduleResponse>(
-    `https://site.api.espn.com/apis/site/v2/sports/soccer/ITA.1/scoreboard?dates=${dateRange}`,
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/ITA.1/scoreboard?dates=${pastDateRange}`,
   );
   const fraRecentSchedule = useFetch<ScheduleResponse>(
-    `https://site.api.espn.com/apis/site/v2/sports/soccer/FRA.1/scoreboard?dates=${dateRange}`,
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/FRA.1/scoreboard?dates=${pastDateRange}`,
   );
   const nedRecentSchedule = useFetch<ScheduleResponse>(
-    `https://site.api.espn.com/apis/site/v2/sports/soccer/NED.1/scoreboard?dates=${dateRange}`,
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/NED.1/scoreboard?dates=${pastDateRange}`,
   );
   const porRecentSchedule = useFetch<ScheduleResponse>(
-    `https://site.api.espn.com/apis/site/v2/sports/soccer/POR.1/scoreboard?dates=${dateRange}`,
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/POR.1/scoreboard?dates=${pastDateRange}`,
   );
   const belRecentSchedule = useFetch<ScheduleResponse>(
-    `https://site.api.espn.com/apis/site/v2/sports/soccer/BEL.1/scoreboard?dates=${dateRange}`,
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/BEL.1/scoreboard?dates=${pastDateRange}`,
   );
   const scoRecentSchedule = useFetch<ScheduleResponse>(
-    `https://site.api.espn.com/apis/site/v2/sports/soccer/SCO.1/scoreboard?dates=${dateRange}`,
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/SCO.1/scoreboard?dates=${pastDateRange}`,
   );
   const turRecentSchedule = useFetch<ScheduleResponse>(
-    `https://site.api.espn.com/apis/site/v2/sports/soccer/TUR.1/scoreboard?dates=${dateRange}`,
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/TUR.1/scoreboard?dates=${pastDateRange}`,
   );
   const uefaChampionsRecentSchedule = useFetch<ScheduleResponse>(
-    `https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard?dates=${dateRange}`,
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard?dates=${pastDateRange}`,
   );
   const uefaEuropaRecentSchedule = useFetch<ScheduleResponse>(
-    `https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.europa/scoreboard?dates=${dateRange}`,
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.europa/scoreboard?dates=${pastDateRange}`,
   );
   const uefaEuroRecentSchedule = useFetch<ScheduleResponse>(
-    `https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.euro/scoreboard?dates=${dateRange}`,
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.euro/scoreboard?dates=${pastDateRange}`,
   );
   const fifaWorldRecentSchedule = useFetch<ScheduleResponse>(
-    `https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world/scoreboard?dates=${dateRange}`,
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world/scoreboard?dates=${pastDateRange}`,
   );
   const africaCupRecentSchedule = useFetch<ScheduleResponse>(
-    `https://site.api.espn.com/apis/site/v2/sports/soccer/africa.cup/scoreboard?dates=${dateRange}`,
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/africa.cup/scoreboard?dates=${pastDateRange}`,
+  );
+
+  // Future games (next 14 days)
+  const engFutureSchedule = useFetch<ScheduleResponse>(
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/ENG.1/scoreboard?dates=${futureDateRange}`,
+  );
+  const espFutureSchedule = useFetch<ScheduleResponse>(
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/ESP.1/scoreboard?dates=${futureDateRange}`,
+  );
+  const gerFutureSchedule = useFetch<ScheduleResponse>(
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/GER.1/scoreboard?dates=${futureDateRange}`,
+  );
+  const itaFutureSchedule = useFetch<ScheduleResponse>(
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/ITA.1/scoreboard?dates=${futureDateRange}`,
+  );
+  const fraFutureSchedule = useFetch<ScheduleResponse>(
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/FRA.1/scoreboard?dates=${futureDateRange}`,
+  );
+  const nedFutureSchedule = useFetch<ScheduleResponse>(
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/NED.1/scoreboard?dates=${futureDateRange}`,
+  );
+  const porFutureSchedule = useFetch<ScheduleResponse>(
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/POR.1/scoreboard?dates=${futureDateRange}`,
+  );
+  const belFutureSchedule = useFetch<ScheduleResponse>(
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/BEL.1/scoreboard?dates=${futureDateRange}`,
+  );
+  const scoFutureSchedule = useFetch<ScheduleResponse>(
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/SCO.1/scoreboard?dates=${futureDateRange}`,
+  );
+  const turFutureSchedule = useFetch<ScheduleResponse>(
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/TUR.1/scoreboard?dates=${futureDateRange}`,
+  );
+  const uefaChampionsFutureSchedule = useFetch<ScheduleResponse>(
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard?dates=${futureDateRange}`,
+  );
+  const uefaEuropaFutureSchedule = useFetch<ScheduleResponse>(
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.europa/scoreboard?dates=${futureDateRange}`,
+  );
+  const uefaEuroFutureSchedule = useFetch<ScheduleResponse>(
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.euro/scoreboard?dates=${futureDateRange}`,
+  );
+  const fifaWorldFutureSchedule = useFetch<ScheduleResponse>(
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world/scoreboard?dates=${futureDateRange}`,
+  );
+  const africaCupFutureSchedule = useFetch<ScheduleResponse>(
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/africa.cup/scoreboard?dates=${futureDateRange}`,
   );
 
   useEffect(() => {
@@ -209,11 +275,29 @@ export default function FavoriteTeamsDashboard() {
     "africa.cup": africaCupRecentSchedule,
   };
 
+  const futureSchedulesByLeague: Record<string, ReturnType<typeof useFetch<ScheduleResponse>>> = {
+    "ENG.1": engFutureSchedule,
+    "ESP.1": espFutureSchedule,
+    "GER.1": gerFutureSchedule,
+    "ITA.1": itaFutureSchedule,
+    "FRA.1": fraFutureSchedule,
+    "NED.1": nedFutureSchedule,
+    "POR.1": porFutureSchedule,
+    "BEL.1": belFutureSchedule,
+    "SCO.1": scoFutureSchedule,
+    "TUR.1": turFutureSchedule,
+    "uefa.champions": uefaChampionsFutureSchedule,
+    "uefa.europa": uefaEuropaFutureSchedule,
+    "uefa.euro": uefaEuroFutureSchedule,
+    "fifa.world": fifaWorldFutureSchedule,
+    "africa.cup": africaCupFutureSchedule,
+  };
+
   const allGames: Array<Game & { team: FavoriteTeam }> = [];
   const gameIds = new Set<string>(); // Track games to avoid duplicates
 
   favoriteTeams.forEach((team) => {
-    // Get games from current schedule
+    // Get games from current schedule (today's games)
     const scheduleData = schedulesByLeague[team.leagueCode]?.scheduleData;
     if (scheduleData?.events) {
       scheduleData.events.forEach((game) => {
@@ -225,10 +309,22 @@ export default function FavoriteTeamsDashboard() {
       });
     }
 
-    // Get games from recent past schedule
+    // Get games from recent past schedule (last 7 days)
     const recentScheduleData = recentSchedulesByLeague[team.leagueCode]?.data;
     if (recentScheduleData?.events) {
       recentScheduleData.events.forEach((game) => {
+        const isTeamInGame = game.competitions?.[0]?.competitors?.some((comp) => comp.team.id === team.id);
+        if (isTeamInGame && !gameIds.has(game.id)) {
+          allGames.push({ ...game, team });
+          gameIds.add(game.id);
+        }
+      });
+    }
+
+    // Get games from future schedule (next 14 days) - important for upcoming games
+    const futureScheduleData = futureSchedulesByLeague[team.leagueCode]?.data;
+    if (futureScheduleData?.events) {
+      futureScheduleData.events.forEach((game) => {
         const isTeamInGame = game.competitions?.[0]?.competitors?.some((comp) => comp.team.id === team.id);
         if (isTeamInGame && !gameIds.has(game.id)) {
           allGames.push({ ...game, team });
