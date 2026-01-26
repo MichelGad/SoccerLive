@@ -1,14 +1,7 @@
 import { List, LocalStorage, Color, Icon, Action, ActionPanel } from "@raycast/api";
 import { useEffect, useState } from "react";
 import getNews from "../utils/getNews";
-
-const SOCCER_LEAGUES = [
-  { code: "ENG.1", name: "Premier League" },
-  { code: "ESP.1", name: "La Liga" },
-  { code: "GER.1", name: "Bundesliga" },
-  { code: "ITA.1", name: "Serie A" },
-  { code: "uefa.champions", name: "Champions League" },
-];
+import { ALL_LEAGUES } from "../utils/leagueConstants";
 
 export default function News() {
   const [currentLeague, setCurrentLeague] = useState("ENG.1");
@@ -36,7 +29,7 @@ export default function News() {
       searchBarPlaceholder="Search for an article"
       searchBarAccessory={
         <List.Dropdown tooltip="Select League" onChange={handleLeagueChange} value={currentLeague}>
-          {SOCCER_LEAGUES.map((league) => (
+          {ALL_LEAGUES.map((league) => (
             <List.Dropdown.Item key={league.code} title={league.name} value={league.code} />
           ))}
         </List.Dropdown>

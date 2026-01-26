@@ -3,14 +3,7 @@ import { useEffect, useState } from "react";
 import getSchedule from "../utils/getSchedule";
 import { addFavoriteTeam, FavoriteTeam } from "../utils/favoriteTeams";
 import MatchStatistics from "./matchStatistics";
-
-const SOCCER_LEAGUES = [
-  { code: "ENG.1", name: "Premier League" },
-  { code: "ESP.1", name: "La Liga" },
-  { code: "GER.1", name: "Bundesliga" },
-  { code: "ITA.1", name: "Serie A" },
-  { code: "uefa.champions", name: "Champions League" },
-];
+import { ALL_LEAGUES, getLeagueByCode } from "../utils/leagueConstants";
 
 interface DayItems {
   title: string;
@@ -36,7 +29,7 @@ export default function ScoresAndSchedule() {
     await LocalStorage.setItem("soccerScoresLeague", leagueCode);
   };
 
-  const leagueName = SOCCER_LEAGUES.find((l) => l.code === currentLeague)?.name || "Premier League";
+  const leagueName = getLeagueByCode(currentLeague)?.name || "Premier League";
   const games = scheduleData?.events || [];
 
   const gameItems: DayItems[] = [];
@@ -207,7 +200,7 @@ export default function ScoresAndSchedule() {
       searchBarPlaceholder="Search for a game or team"
       searchBarAccessory={
         <List.Dropdown tooltip="Select League" onChange={handleLeagueChange} value={currentLeague}>
-          {SOCCER_LEAGUES.map((league) => (
+          {ALL_LEAGUES.map((league) => (
             <List.Dropdown.Item key={league.code} title={league.name} value={league.code} />
           ))}
         </List.Dropdown>

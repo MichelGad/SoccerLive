@@ -2,14 +2,7 @@ import { List, LocalStorage, Color, Icon, Action, ActionPanel } from "@raycast/a
 import { useEffect, useState } from "react";
 import getStandings from "../utils/getStandings";
 import { addFavoriteTeam, removeFavoriteTeam, getFavoriteTeams, FavoriteTeam } from "../utils/favoriteTeams";
-
-const SOCCER_LEAGUES = [
-  { code: "ENG.1", name: "Premier League" },
-  { code: "ESP.1", name: "La Liga" },
-  { code: "GER.1", name: "Bundesliga" },
-  { code: "ITA.1", name: "Serie A" },
-  { code: "uefa.champions", name: "Champions League" },
-];
+import { ALL_LEAGUES, getLeagueByCode } from "../utils/leagueConstants";
 
 export default function Standings() {
   const [currentLeague, setCurrentLeague] = useState("ENG.1");
@@ -39,7 +32,7 @@ export default function Standings() {
     await LocalStorage.setItem("soccerStandingsLeague", leagueCode);
   };
 
-  const leagueName = SOCCER_LEAGUES.find((l) => l.code === currentLeague)?.name || "Premier League";
+  const leagueName = getLeagueByCode(currentLeague)?.name || "Premier League";
 
   const findStat = (stats: { name: string; displayValue: string }[], key: string): string =>
     stats?.find((stat) => stat.name === key)?.displayValue ?? "0";
@@ -125,7 +118,7 @@ export default function Standings() {
       searchBarPlaceholder="Search for a team"
       searchBarAccessory={
         <List.Dropdown tooltip="Select League" onChange={handleLeagueChange} value={currentLeague}>
-          {SOCCER_LEAGUES.map((league) => (
+          {ALL_LEAGUES.map((league) => (
             <List.Dropdown.Item key={league.code} title={league.name} value={league.code} />
           ))}
         </List.Dropdown>
