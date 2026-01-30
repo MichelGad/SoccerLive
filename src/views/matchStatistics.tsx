@@ -136,8 +136,8 @@ export default function MatchStatistics({
 
   statsMarkdown += `### 📊 Match Statistics\n\n`;
 
-  // Define stat categories and priorities
-  type StatCategory = "offensive" | "defensive" | "possession" | "discipline" | "other";
+  // Define stat categories and priorities (standalone = shown first without category header, e.g. Possession)
+  type StatCategory = "standalone" | "offensive" | "defensive" | "possession" | "discipline" | "other" | "hidden";
 
   interface StatInfo {
     away: string;
@@ -405,26 +405,40 @@ export default function MatchStatistics({
     const name = statName.toLowerCase();
     const display = displayName.toLowerCase();
 
-    // Offensive stats (most important)
-    if (name.includes("goal") || display.includes("goal")) {
-      return { category: "offensive", priority: 1 };
+    // Standalone: Possession shown first without a category header
+    if (name.includes("possession") || display.includes("possession")) {
+      return { category: "standalone", priority: 1 };
     }
+
+    // Goals: hidden (not shown in stats at all)
+    if (name.includes("goal") || display.includes("goal")) {
+      return { category: "hidden", priority: 1 };
+    }
+
+    // Offensive stats (includes Total Passes)
     if (name.includes("shot") || display.includes("shot")) {
       if (name.includes("on target") || display.includes("on target")) {
-        return { category: "offensive", priority: 2 };
+        return { category: "offensive", priority: 1 };
       }
-      return { category: "offensive", priority: 3 };
+      return { category: "offensive", priority: 2 };
     }
     if (name.includes("assist") || display.includes("assist")) {
-      return { category: "offensive", priority: 4 };
+      return { category: "offensive", priority: 3 };
     }
     if (name.includes("corner") || display.includes("corner")) {
-      return { category: "offensive", priority: 5 };
+      return { category: "offensive", priority: 4 };
     }
     if (name.includes("cross") || display.includes("cross")) {
-      return { category: "offensive", priority: 6 };
+      return { category: "offensive", priority: 5 };
     }
     if (name.includes("offside") || display.includes("offside")) {
+      return { category: "offensive", priority: 6 };
+    }
+    // Total Passes in offensive (not possession)
+    if (name.includes("pass") || display.includes("pass")) {
+      if (name.includes("accuracy") || display.includes("accuracy")) {
+        return { category: "possession", priority: 1 };
+      }
       return { category: "offensive", priority: 7 };
     }
 
@@ -446,17 +460,6 @@ export default function MatchStatistics({
     }
     if (name.includes("foul") || display.includes("foul")) {
       return { category: "defensive", priority: 6 };
-    }
-
-    // Possession stats
-    if (name.includes("possession") || display.includes("possession")) {
-      return { category: "possession", priority: 1 };
-    }
-    if (name.includes("pass") || display.includes("pass")) {
-      if (name.includes("accuracy") || display.includes("accuracy")) {
-        return { category: "possession", priority: 2 };
-      }
-      return { category: "possession", priority: 3 };
     }
 
     // Discipline stats
@@ -619,13 +622,16 @@ export default function MatchStatistics({
   };
 
   // Group stats by category and sort by priority
-  const categoryOrder: StatCategory[] = ["offensive", "defensive", "possession", "discipline", "other"];
+  // standalone = first, no category header (e.g. Possession)
+  const categoryOrder: StatCategory[] = ["standalone", "offensive", "defensive", "possession", "discipline", "other"];
   const categoryLabels: Record<StatCategory, string> = {
+    standalone: "",
     offensive: "⚽ Offensive",
     defensive: "🛡️ Defensive",
     possession: "🎯 Possession",
     discipline: "📋 Discipline",
     other: "📊 Other",
+    hidden: "",
   };
 
   categoryOrder.forEach((category) => {
@@ -637,7 +643,10 @@ export default function MatchStatistics({
     const filteredCategoryStats = filterImportantStats(categoryStats);
 
     if (filteredCategoryStats.length > 0) {
-      statsMarkdown += `\n#### ${categoryLabels[category]}\n\n`;
+      // Standalone category (e.g. Possession) has no header
+      if (category !== "standalone") {
+        statsMarkdown += `\n#### ${categoryLabels[category]}\n\n`;
+      }
       statsMarkdown += `| | | |\n`;
       statsMarkdown += `| :--- | :---: | ---: |\n`;
 
