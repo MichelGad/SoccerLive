@@ -161,6 +161,170 @@ export default function MatchStatistics({
     return jersey ? jersey + ". " + name : name;
   };
 
+  /** Short name for field map (last name or shortName) */
+  const shortName = (
+    entry: {
+      athlete?: { displayName?: string; shortName?: string };
+      position?: { abbreviation?: string };
+    },
+  ) => {
+    const d = entry.athlete?.displayName || entry.athlete?.shortName || "";
+    const parts = d.trim().split(/\s+/);
+    return parts.length > 1 ? parts[parts.length - 1] : d || "—";
+  };
+
+  /**
+   * Map position (abbreviation or displayName) to one of four lines: 0 = GK, 1 = Defense, 2 = Midfield, 3 = Attack.
+   * Uses both abbreviation and displayName so we handle ESPN and other API formats.
+   */
+  const positionToLine = (
+    abbr: string,
+    displayName?: string,
+  ): 0 | 1 | 2 | 3 => {
+    const u = (abbr || "").toUpperCase();
+    const d = (displayName || "").toLowerCase();
+
+    // Goalkeeper
+    if (u === "G" || u === "GK" || d.includes("goalkeeper") || d.includes("keeper"))
+      return 0;
+    // Defense
+    if (
+      u === "D" ||
+      u === "DF" ||
+      u === "CB" ||
+      u === "LB" ||
+      u === "RB" ||
+      u.includes("WB") ||
+      u === "SW" ||
+      d.includes("defender") ||
+      d.includes("defence") ||
+      d.includes("back")
+    )
+      return 1;
+    // Attack / Forward
+    if (
+      u === "F" ||
+      u === "FW" ||
+      u === "ST" ||
+      u === "CF" ||
+      u === "LW" ||
+      u === "RW" ||
+      d.includes("forward") ||
+      d.includes("striker") ||
+      d.includes("winger")
+    )
+      return 3;
+    // Midfield (default)
+    if (
+      u === "M" ||
+      u === "MF" ||
+      u === "MD" ||
+      u === "CM" ||
+      u === "CDM" ||
+      u === "CAM" ||
+      u === "LM" ||
+      u === "RM" ||
+      u === "AM" ||
+      d.includes("midfielder") ||
+      d.includes("midfield")
+    )
+      return 2;
+    return 2;
+  };
+
+  /**
+   * When position is missing, infer line from formationPlace (1=GK, 2–5 often DEF, 6–8 MID, 9–11 FWD for many formations).
+   */
+  const formationPlaceToLine = (place: number): 0 | 1 | 2 | 3 => {
+    if (place === 1) return 0;
+    if (place >= 2 && place <= 5) return 1;
+    if (place >= 6 && place <= 8) return 2;
+    if (place >= 9 && place <= 11) return 3;
+    return 2; // unknown place → midfield
+  };
+
+  /** Build a text-based field map with exactly four lines: GK, Defense, Midfield, Attack */
+  const buildFormationFieldMap = (
+    teamName: string,
+    roster: (typeof rosterData)[number] | undefined,
+  ): string => {
+    if (!roster?.roster?.length) return "";
+    const starters = roster.roster.filter((p) => p.starter === true);
+    if (starters.length === 0) return "";
+
+    type Starter = (typeof starters)[0];
+    const fourLines: [Starter[], Starter[], Starter[], Starter[]] = [[], [], [], []];
+
+    starters.forEach((p) => {
+      const abbr =
+        p.position?.abbreviation ||
+        (p.athlete as { position?: { abbreviation?: string } } | undefined)?.position?.abbreviation ||
+        "";
+      const displayName =
+        p.position?.displayName ||
+        (p.athlete as { position?: { displayName?: string } } | undefined)?.position?.displayName ||
+        "";
+      const place = parseInt((p as { formationPlace?: string }).formationPlace || "0", 10);
+
+      let lineIndex: 0 | 1 | 2 | 3;
+      if (abbr || displayName) {
+        lineIndex = positionToLine(abbr, displayName);
+      } else {
+        lineIndex = formationPlaceToLine(place);
+      }
+      fourLines[lineIndex].push(p);
+    });
+
+    // Sort each line by formationPlace so left-to-right order on the field is correct
+    const sortByPlace = (a: Starter, b: Starter) => {
+      const pa = parseInt((a as { formationPlace?: string }).formationPlace || "99", 10);
+      const pb = parseInt((b as { formationPlace?: string }).formationPlace || "99", 10);
+      return pa - pb;
+    };
+    fourLines[0].sort(sortByPlace);
+    fourLines[1].sort(sortByPlace);
+    fourLines[2].sort(sortByPlace);
+    fourLines[3].sort(sortByPlace);
+
+    // Formation string: DEF - MID - FWD (e.g. 4-3-3, 3-4-1-2)
+    const formationStr = [fourLines[1].length, fourLines[2].length, fourLines[3].length]
+      .filter((n) => n > 0)
+      .join(" - ");
+
+    const fieldWidth = 44;
+    const center = (s: string) => {
+      const n = fieldWidth - s.length;
+      const left = Math.max(0, Math.floor(n / 2));
+      return " ".repeat(left) + s + " ".repeat(Math.max(0, n - left));
+    };
+
+    const formatSlot = (p: Starter) =>
+      "#" + (p.jersey ?? (p.athlete as { jersey?: string } | undefined)?.jersey ?? "?") + " " + shortName(p);
+
+    const linesMd: string[] = [];
+    // Line 0: Goalkeeper
+    if (fourLines[0].length) {
+      linesMd.push(center(fourLines[0].map(formatSlot).join("   ")));
+    }
+    // Line 1: Defense
+    if (fourLines[1].length) {
+      linesMd.push(center(fourLines[1].map(formatSlot).join("   ")));
+    }
+    // Line 2: Midfield
+    if (fourLines[2].length) {
+      linesMd.push(center(fourLines[2].map(formatSlot).join("   ")));
+    }
+    // Line 3: Attack
+    if (fourLines[3].length) {
+      linesMd.push(center(fourLines[3].map(formatSlot).join("   ")));
+    }
+
+    let block = "#### " + teamName + "\n\n";
+    if (formationStr) block += "**Formation:** " + formationStr + "\n\n";
+    block += "```\n" + linesMd.join("\n") + "\n```\n\n";
+    return block;
+  };
+
   const buildLineupSection = (
     teamName: string,
     roster: (typeof rosterData)[number] | undefined,
@@ -176,19 +340,28 @@ export default function MatchStatistics({
     if (managerStr) {
       section += "**Manager:** " + managerStr + "\n\n";
     }
-    if (starters.length > 0) {
-      section += "**In field:** " + starters.map(formatPlayer).join(" · ") + "\n\n";
-    }
     if (reserves.length > 0) {
       section += "**Reserves:** " + reserves.map(formatPlayer).join(" · ") + "\n\n";
     }
     return section;
   };
 
+  // Match Formations: text field map (formation view) + link to ESPN lineups page
+  const awayFieldMap = buildFormationFieldMap(awayTeam.team.displayName, awayRoster);
+  const homeFieldMap = buildFormationFieldMap(homeTeam.team.displayName, homeRoster);
+  const espnLineupsUrl = "https://www.espn.com/soccer/lineups/_/gameId/" + gameId;
+  if (awayFieldMap || homeFieldMap) {
+    statsMarkdown += "### Match Formations\n\n";
+    if (awayFieldMap) statsMarkdown += awayFieldMap;
+    if (homeFieldMap) statsMarkdown += homeFieldMap;
+    statsMarkdown += "**View full formation on ESPN:** [Open lineups & field map](" + espnLineupsUrl + ")\n\n";
+    statsMarkdown += "---\n\n";
+  }
+
   const awayLineup = buildLineupSection(awayTeam.team.displayName, awayRoster);
   const homeLineup = buildLineupSection(homeTeam.team.displayName, homeRoster);
   if (awayLineup || homeLineup) {
-    statsMarkdown += "### Lineups\n\n";
+    statsMarkdown += "### Reserves\n\n";
     if (awayLineup) statsMarkdown += awayLineup;
     if (homeLineup) statsMarkdown += homeLineup;
     statsMarkdown += "---\n\n";
@@ -754,7 +927,12 @@ export default function MatchStatistics({
             onAction={statsRevalidate}
             shortcut={{ modifiers: ["cmd"], key: "r" }}
           />
-          <Action.OpenInBrowser title="View on Espn" url={`https://www.espn.com/soccer/match?gameId=${gameId}`} />
+          <Action.OpenInBrowser title="View on ESPN" url={`https://www.espn.com/soccer/match?gameId=${gameId}`} />
+          <Action.OpenInBrowser
+            title="View Formation on ESPN"
+            url={`https://www.espn.com/soccer/lineups/_/gameId/${gameId}`}
+            shortcut={{ modifiers: ["cmd"], key: "f" }}
+          />
         </ActionPanel>
       }
     />
