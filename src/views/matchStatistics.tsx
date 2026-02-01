@@ -135,20 +135,70 @@ export default function MatchStatistics({
   statsMarkdown += `---\n\n`;
 
   // Lineups: in-field (starters), reserves (bench), and managers (ESPN uses "rosters" key)
+  const awayId = String(awayTeam.team.id || "");
+  const homeId = String(homeTeam.team.id || "");
   const rosterData = statsData.rosters ?? statsData.roster ?? [];
   type RosterItem = (typeof rosterData)[number];
-  const awayRoster =
-    rosterData.find(
-      (r: RosterItem) =>
-        (r as { homeAway?: string }).homeAway === "away" ||
-        String(r.team?.id || "") === String(awayTeam.team.id || ""),
-    ) ?? rosterData[0];
-  const homeRoster =
-    rosterData.find(
-      (r: RosterItem) =>
-        (r as { homeAway?: string }).homeAway === "home" ||
-        String(r.team?.id || "") === String(homeTeam.team.id || ""),
-    ) ?? rosterData[1];
+  const getHomeAway = (r: RosterItem) => (r as { homeAway?: string }).homeAway;
+  const rosterTeamId = (r: RosterItem) => String(r.team?.id || "");
+
+  // 1) Assign by API homeAway first so we get one roster per slot (ESPN labels each roster)
+  let awayRoster: RosterItem | undefined = rosterData.find(
+    (r: RosterItem) => getHomeAway(r) === "away",
+  );
+  let homeRoster: RosterItem | undefined = rosterData.find(
+    (r: RosterItem) => getHomeAway(r) === "home",
+  );
+
+  // 2) Never show the other side's roster: if a roster's team.id is the opposite side, clear it
+  if (awayRoster && rosterTeamId(awayRoster) === homeId) awayRoster = undefined;
+  if (homeRoster && rosterTeamId(homeRoster) === awayId) homeRoster = undefined;
+
+  // 3) Fill gaps by team.id match
+  if (!awayRoster)
+    awayRoster = rosterData.find((r: RosterItem) => rosterTeamId(r) === awayId);
+  if (!homeRoster)
+    homeRoster = rosterData.find(
+      (r: RosterItem) => rosterTeamId(r) === homeId && r !== awayRoster,
+    );
+
+  // 4) Same roster or same team id: show only for the matching side
+  if (awayRoster && homeRoster) {
+    const sameRef = awayRoster === homeRoster;
+    const sameTid = rosterTeamId(awayRoster) === rosterTeamId(homeRoster);
+    if (sameRef || sameTid) {
+      const tid = rosterTeamId(awayRoster);
+      if (tid === awayId) homeRoster = undefined;
+      else awayRoster = undefined;
+    } else {
+      // 5) Content dedup: same starters = duplicate (API often sends home lineup for both). Use athlete.id when present.
+      const starterIds = (r: RosterItem) => {
+        const starters = (r.roster || []).filter((p) => p.starter === true);
+        return starters
+          .map((p) => String((p.athlete as { id?: string } | undefined)?.id ?? p.jersey ?? "").trim())
+          .filter(Boolean)
+          .sort()
+          .join(",");
+      };
+      const fallbackSig = (r: RosterItem) => {
+        const starters = (r.roster || []).filter((p) => p.starter === true);
+        return starters
+          .map(
+            (p) =>
+              (p.jersey ?? (p.athlete as { jersey?: string } | undefined)?.jersey ?? "") +
+              ":" +
+              (p.athlete?.displayName || p.athlete?.shortName || ""),
+          )
+          .sort()
+          .join("|");
+      };
+      const awaySig = starterIds(awayRoster) || fallbackSig(awayRoster);
+      const homeSig = starterIds(homeRoster) || fallbackSig(homeRoster);
+      if (awaySig.length > 0 && awaySig === homeSig) {
+        awayRoster = undefined;
+      }
+    }
+  }
 
   const formatPlayer = (
     entry: {
@@ -349,11 +399,13 @@ export default function MatchStatistics({
   // Match Formations: text field map (formation view) + link to ESPN lineups page
   const awayFieldMap = buildFormationFieldMap(awayTeam.team.displayName, awayRoster);
   const homeFieldMap = buildFormationFieldMap(homeTeam.team.displayName, homeRoster);
+  const formationFallback = (teamName: string, map: string) =>
+    map || "#### " + teamName + "\n\nLineup not available.\n\n";
   const espnLineupsUrl = "https://www.espn.com/soccer/lineups/_/gameId/" + gameId;
-  if (awayFieldMap || homeFieldMap) {
+  if (awayFieldMap || homeFieldMap || rosterData.length > 0) {
     statsMarkdown += "### Match Formations\n\n";
-    if (awayFieldMap) statsMarkdown += awayFieldMap;
-    if (homeFieldMap) statsMarkdown += homeFieldMap;
+    statsMarkdown += formationFallback(awayTeam.team.displayName, awayFieldMap);
+    statsMarkdown += formationFallback(homeTeam.team.displayName, homeFieldMap);
     statsMarkdown += "**View full formation on ESPN:** [Open lineups & field map](" + espnLineupsUrl + ")\n\n";
     statsMarkdown += "---\n\n";
   }
