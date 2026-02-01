@@ -125,6 +125,8 @@ interface RosterEntry {
   starter?: boolean;
   position?: { abbreviation?: string; displayName?: string };
   jersey?: string;
+  /** Formation position order (e.g. "1" for GK, "2"-"11" for field players) */
+  formationPlace?: string;
 }
 
 /** Team roster: starters and reserves (also used when API returns "roster" key) */
