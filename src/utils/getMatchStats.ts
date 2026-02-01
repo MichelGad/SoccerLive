@@ -113,6 +113,36 @@ interface Competition {
   scoringPlays?: ScoringPlay[];
 }
 
+/** Roster entry: starter or reserve with athlete info */
+interface RosterEntry {
+  athlete?: {
+    id?: string;
+    displayName?: string;
+    shortName?: string;
+    position?: { abbreviation?: string; displayName?: string };
+    jersey?: string;
+  };
+  starter?: boolean;
+  position?: { abbreviation?: string; displayName?: string };
+  jersey?: string;
+}
+
+/** Team roster: starters and reserves (also used when API returns "roster" key) */
+interface TeamRoster {
+  team?: { id?: string; displayName?: string; abbreviation?: string };
+  roster?: RosterEntry[];
+  coaches?: Array<{ displayName?: string; shortName?: string }>;
+  homeAway?: "home" | "away";
+}
+
+/** Team roster in summary: has homeAway and roster array (ESPN uses "rosters" key) */
+interface SummaryRoster {
+  homeAway?: "home" | "away";
+  team?: { id?: string; displayName?: string; abbreviation?: string };
+  roster?: RosterEntry[];
+  coaches?: Array<{ displayName?: string; shortName?: string }>;
+}
+
 interface MatchSummary {
   boxscore: Boxscore;
   leaders: Leader[];
@@ -120,6 +150,9 @@ interface MatchSummary {
   competitions?: Competition[];
   scoringPlays?: ScoringPlay[];
   header?: Header;
+  /** Lineup data when available (ESPN key is "rosters"; starters + reserves) */
+  roster?: TeamRoster[];
+  rosters?: SummaryRoster[];
 }
 
 export default function getMatchStats(gameId: string, leagueCode: string) {
