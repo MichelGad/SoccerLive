@@ -98,6 +98,8 @@ interface Detail {
   participants?: Participant[];
   scoringPlay?: boolean;
   text?: string;
+  /** Event type for timeline (e.g. "Goal", "Yellow Card", "Substitution") */
+  type?: { id?: string; text?: string };
 }
 
 interface HeaderCompetition {
