@@ -134,6 +134,66 @@ export default function MatchStatistics({
   statsMarkdown += `| ${awayGoalsStr} | ⚽ | ${homeGoalsStr} |\n\n`;
   statsMarkdown += `---\n\n`;
 
+  // Lineups: in-field (starters), reserves (bench), and managers (ESPN uses "rosters" key)
+  const rosterData = statsData.rosters ?? statsData.roster ?? [];
+  type RosterItem = (typeof rosterData)[number];
+  const awayRoster =
+    rosterData.find(
+      (r: RosterItem) =>
+        (r as { homeAway?: string }).homeAway === "away" ||
+        String(r.team?.id || "") === String(awayTeam.team.id || ""),
+    ) ?? rosterData[0];
+  const homeRoster =
+    rosterData.find(
+      (r: RosterItem) =>
+        (r as { homeAway?: string }).homeAway === "home" ||
+        String(r.team?.id || "") === String(homeTeam.team.id || ""),
+    ) ?? rosterData[1];
+
+  const formatPlayer = (
+    entry: {
+      athlete?: { displayName?: string; shortName?: string; jersey?: string };
+      jersey?: string;
+    },
+  ) => {
+    const name = entry.athlete?.displayName || entry.athlete?.shortName || "—";
+    const jersey = entry.jersey ?? entry.athlete?.jersey;
+    return jersey ? jersey + ". " + name : name;
+  };
+
+  const buildLineupSection = (
+    teamName: string,
+    roster: (typeof rosterData)[number] | undefined,
+  ) => {
+    if (!roster?.roster?.length) return "";
+    const starters = roster.roster.filter((p) => p.starter === true);
+    const reserves = roster.roster.filter((p) => p.starter !== true);
+    const coaches = roster.coaches || [];
+    const managerStr =
+      coaches.length > 0 ? coaches.map((c) => c.displayName || c.shortName).filter(Boolean).join(", ") : null;
+
+    let section = "#### " + teamName + "\n\n";
+    if (managerStr) {
+      section += "**Manager:** " + managerStr + "\n\n";
+    }
+    if (starters.length > 0) {
+      section += "**In field:** " + starters.map(formatPlayer).join(" · ") + "\n\n";
+    }
+    if (reserves.length > 0) {
+      section += "**Reserves:** " + reserves.map(formatPlayer).join(" · ") + "\n\n";
+    }
+    return section;
+  };
+
+  const awayLineup = buildLineupSection(awayTeam.team.displayName, awayRoster);
+  const homeLineup = buildLineupSection(homeTeam.team.displayName, homeRoster);
+  if (awayLineup || homeLineup) {
+    statsMarkdown += "### Lineups\n\n";
+    if (awayLineup) statsMarkdown += awayLineup;
+    if (homeLineup) statsMarkdown += homeLineup;
+    statsMarkdown += "---\n\n";
+  }
+
   statsMarkdown += `### 📊 Match Statistics\n\n`;
 
   // Define stat categories and priorities (standalone = shown first without category header, e.g. Possession)
