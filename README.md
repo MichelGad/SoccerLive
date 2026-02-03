@@ -8,7 +8,7 @@
 
 <br>
 
-Soccer Live is a comprehensive Raycast extension to track live soccer matches, standings, news, and schedules across major European leagues, European competitions, and international tournaments. View real-time scores, match statistics, detailed game information, league standings, news articles, and manage your favorite teams directly in Raycast.
+Soccer Live is a Raycast extension for live soccer matches, standings, news, and schedules across major European leagues, European competitions, and international tournaments. It uses ESPN’s public data (no API key required). You get real-time scores, match statistics with formations and lineups, league tables, news, and a favorite-teams dashboard—all from Raycast.
 
 ## Features
 
@@ -34,10 +34,11 @@ Soccer Live is a comprehensive Raycast extension to track live soccer matches, s
 - **Search Functionality**: Search for matches, teams, or articles by name, abbreviation, or league
 - **Organized Display**: View content grouped by league or date for easy navigation
 - **Multiple Favorite Teams**: Add and manage multiple favorite teams across different leagues
-- **Detailed Statistics**: Click on any match to view comprehensive match statistics including:
-  - Team statistics (possession, shots, passes, etc.)
-  - Player leaders
-  - Real-time match data
+- **Match Statistics**: Open any match to view:
+  - **Match Formations** – Text-based formation map (GK, Defense, Midfield, Attack) for both teams with starters; link to ESPN lineups for the visual field map
+  - **Reserves** – Bench players and managers per team
+  - **Match Statistics** – Team stats (possession, shots, passes, etc.) and player leaders
+  - Quick actions to open the match or formation on ESPN
 - **Persistent Selection**: Your selected leagues and favorite teams are saved and persist across sessions
 - **Real-time Updates**: Scores and statistics update automatically
 - **Menu Bar Integration**: View live scores directly from your menu bar
@@ -163,7 +164,20 @@ npm run build
 
 # Lint code
 npm run lint
+
+# Fix lint and formatting
+npm run fix-lint
 ```
+
+## Publishing to the Raycast Store
+
+To publish this extension to the [Raycast Store](https://raycast.com/store):
+
+1. Ensure the project builds: `npm run build`
+2. Run `npm run publish` and complete GitHub authentication when prompted
+3. A pull request will be opened on the [Raycast extensions repository](https://github.com/raycast/extensions); after review and merge, the extension will appear in the Store
+
+See [Prepare an Extension for Store](https://developers.raycast.com/basics/prepare-an-extension-for-store) and [Publish an Extension](https://developers.raycast.com/basics/publish-an-extension) for full guidelines.
 
 ## License
 
