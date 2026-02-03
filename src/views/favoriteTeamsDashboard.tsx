@@ -100,7 +100,7 @@ export default function FavoriteTeamsDashboard() {
   interface ScheduleResponse {
     events: Game[];
   }
-  
+
   // Past games (last 7 days) - with error handling to prevent crashes
   const engRecentSchedule = useFetch<ScheduleResponse>(
     `https://site.api.espn.com/apis/site/v2/sports/soccer/ENG.1/scoreboard?dates=${pastDateRange}`,

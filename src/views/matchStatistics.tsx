@@ -143,24 +143,16 @@ export default function MatchStatistics({
   const rosterTeamId = (r: RosterItem) => String(r.team?.id || "");
 
   // 1) Assign by API homeAway first so we get one roster per slot (ESPN labels each roster)
-  let awayRoster: RosterItem | undefined = rosterData.find(
-    (r: RosterItem) => getHomeAway(r) === "away",
-  );
-  let homeRoster: RosterItem | undefined = rosterData.find(
-    (r: RosterItem) => getHomeAway(r) === "home",
-  );
+  let awayRoster: RosterItem | undefined = rosterData.find((r: RosterItem) => getHomeAway(r) === "away");
+  let homeRoster: RosterItem | undefined = rosterData.find((r: RosterItem) => getHomeAway(r) === "home");
 
   // 2) Never show the other side's roster: if a roster's team.id is the opposite side, clear it
   if (awayRoster && rosterTeamId(awayRoster) === homeId) awayRoster = undefined;
   if (homeRoster && rosterTeamId(homeRoster) === awayId) homeRoster = undefined;
 
   // 3) Fill gaps by team.id match
-  if (!awayRoster)
-    awayRoster = rosterData.find((r: RosterItem) => rosterTeamId(r) === awayId);
-  if (!homeRoster)
-    homeRoster = rosterData.find(
-      (r: RosterItem) => rosterTeamId(r) === homeId && r !== awayRoster,
-    );
+  if (!awayRoster) awayRoster = rosterData.find((r: RosterItem) => rosterTeamId(r) === awayId);
+  if (!homeRoster) homeRoster = rosterData.find((r: RosterItem) => rosterTeamId(r) === homeId && r !== awayRoster);
 
   // 4) Same roster or same team id: show only for the matching side
   if (awayRoster && homeRoster) {
@@ -200,24 +192,20 @@ export default function MatchStatistics({
     }
   }
 
-  const formatPlayer = (
-    entry: {
-      athlete?: { displayName?: string; shortName?: string; jersey?: string };
-      jersey?: string;
-    },
-  ) => {
+  const formatPlayer = (entry: {
+    athlete?: { displayName?: string; shortName?: string; jersey?: string };
+    jersey?: string;
+  }) => {
     const name = entry.athlete?.displayName || entry.athlete?.shortName || "—";
     const jersey = entry.jersey ?? entry.athlete?.jersey;
     return jersey ? jersey + ". " + name : name;
   };
 
   /** Short name for field map (last name or shortName) */
-  const shortName = (
-    entry: {
-      athlete?: { displayName?: string; shortName?: string };
-      position?: { abbreviation?: string };
-    },
-  ) => {
+  const shortName = (entry: {
+    athlete?: { displayName?: string; shortName?: string };
+    position?: { abbreviation?: string };
+  }) => {
     const d = entry.athlete?.displayName || entry.athlete?.shortName || "";
     const parts = d.trim().split(/\s+/);
     return parts.length > 1 ? parts[parts.length - 1] : d || "—";
@@ -227,16 +215,12 @@ export default function MatchStatistics({
    * Map position (abbreviation or displayName) to one of four lines: 0 = GK, 1 = Defense, 2 = Midfield, 3 = Attack.
    * Uses both abbreviation and displayName so we handle ESPN and other API formats.
    */
-  const positionToLine = (
-    abbr: string,
-    displayName?: string,
-  ): 0 | 1 | 2 | 3 => {
+  const positionToLine = (abbr: string, displayName?: string): 0 | 1 | 2 | 3 => {
     const u = (abbr || "").toUpperCase();
     const d = (displayName || "").toLowerCase();
 
     // Goalkeeper
-    if (u === "G" || u === "GK" || d.includes("goalkeeper") || d.includes("keeper"))
-      return 0;
+    if (u === "G" || u === "GK" || d.includes("goalkeeper") || d.includes("keeper")) return 0;
     // Defense
     if (
       u === "D" ||
@@ -294,10 +278,7 @@ export default function MatchStatistics({
   };
 
   /** Build a text-based field map with exactly four lines: GK, Defense, Midfield, Attack */
-  const buildFormationFieldMap = (
-    teamName: string,
-    roster: (typeof rosterData)[number] | undefined,
-  ): string => {
+  const buildFormationFieldMap = (teamName: string, roster: (typeof rosterData)[number] | undefined): string => {
     if (!roster?.roster?.length) return "";
     const starters = roster.roster.filter((p) => p.starter === true);
     if (starters.length === 0) return "";
@@ -375,16 +356,17 @@ export default function MatchStatistics({
     return block;
   };
 
-  const buildLineupSection = (
-    teamName: string,
-    roster: (typeof rosterData)[number] | undefined,
-  ) => {
+  const buildLineupSection = (teamName: string, roster: (typeof rosterData)[number] | undefined) => {
     if (!roster?.roster?.length) return "";
-    const starters = roster.roster.filter((p) => p.starter === true);
     const reserves = roster.roster.filter((p) => p.starter !== true);
     const coaches = roster.coaches || [];
     const managerStr =
-      coaches.length > 0 ? coaches.map((c) => c.displayName || c.shortName).filter(Boolean).join(", ") : null;
+      coaches.length > 0
+        ? coaches
+            .map((c) => c.displayName || c.shortName)
+            .filter(Boolean)
+            .join(", ")
+        : null;
 
     let section = "#### " + teamName + "\n\n";
     if (managerStr) {
@@ -979,9 +961,9 @@ export default function MatchStatistics({
             onAction={statsRevalidate}
             shortcut={{ modifiers: ["cmd"], key: "r" }}
           />
-          <Action.OpenInBrowser title="View on ESPN" url={`https://www.espn.com/soccer/match?gameId=${gameId}`} />
+          <Action.OpenInBrowser title="View on Espn" url={`https://www.espn.com/soccer/match?gameId=${gameId}`} />
           <Action.OpenInBrowser
-            title="View Formation on ESPN"
+            title="View Formation on Espn"
             url={`https://www.espn.com/soccer/lineups/_/gameId/${gameId}`}
             shortcut={{ modifiers: ["cmd"], key: "f" }}
           />
